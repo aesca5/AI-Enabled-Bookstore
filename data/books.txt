@@ -1,6 +1,6 @@
 [
   {
-    "bookID": "B001",
+    "bookID": 1,
     "title": "Dune",
     "author": "Frank Herbert",
     "genre": "Sci-Fi",
@@ -13,7 +13,7 @@
     "cover": "B001.png"
   },
   {
-    "bookID": "B002",
+    "bookID": 2,
     "title": "Foundation",
     "author": "Isaac Asimov",
     "genre": "Sci-Fi",
@@ -26,7 +26,7 @@
     "cover": "B002.png"
   },
   {
-    "bookID": "B003",
+    "bookID": 3,
     "title": "Hyperion",
     "author": "Dan Simmons",
     "genre": "Sci-Fi",
@@ -37,5 +37,44 @@
     "review_count": 1,
     "summary": "Seven pilgrims travel to the Shrike.",
     "cover": "B003.png"
+  },
+  {
+    "bookID": 4,
+    "title": "The Hobbit",
+    "author": "J.R.R. Tolkien",
+    "genre": "Fantasy",
+    "publisher": "Allen & Unwin",
+    "price": 14.99,
+    "quantity": 7,
+    "rating": 4.9,
+    "review_count": 100,
+    "summary": "Bilbo Baggins joins a company of dwarves on an unexpected adventure.",
+    "cover": "https://placehold.co/240x340/47624f/white?text=The+Hobbit"
+  },
+  {
+    "bookID": 5,
+    "title": "The Silent Patient",
+    "author": "Alex Michaelides",
+    "genre": "Mystery",
+    "publisher": "Celadon Books",
+    "price": 13.49,
+    "quantity": 4,
+    "rating": 4.5,
+    "review_count": 86,
+    "summary": "A therapist searches for the truth behind a famous painter's silence.",
+    "cover": "https://placehold.co/240x340/5b6470/white?text=The+Silent+Patient"
+  },
+  {
+    "bookID": 6,
+    "title": "Educated",
+    "author": "Tara Westover",
+    "genre": "Memoir",
+    "publisher": "Random House",
+    "price": 11.99,
+    "quantity": 9,
+    "rating": 4.7,
+    "review_count": 83,
+    "summary": "A memoir about education, family, and forging an independent life.",
+    "cover": "https://placehold.co/240x340/8b7355/white?text=Educated"
   }
 ]

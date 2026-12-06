@@ -16,6 +16,7 @@ class Book:
     summary: str
     reviews: list[str] = field(default_factory=list)
     popularity: int = 0
+    review_count: int = 0
 
 
 @dataclass

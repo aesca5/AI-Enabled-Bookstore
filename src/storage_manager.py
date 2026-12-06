@@ -103,19 +103,33 @@ class StorageManager:
 
     # --- Review & Moderation Operations (UC-006, UC-013) ---
     def submit_review(self, user_id, book_id, rating, text):
+
+        if not isinstance(rating, (int, float)) or not 1 <= rating <= 5:
+            return False, "Rating must be between 1 and 5."
+
+        text = text.strip()
+
+        if not text:
+            return False, "Review cannot be empty."
+
+        books = self.get_all_books()
+
+        if not any(b["bookID"] == book_id for b in books):
+            return False, "Book not found."
+
         with open(self.prohibited_file, "r", encoding="utf-8") as f:
             bad_words = [w.strip().lower() for w in f if w.strip()]
 
         words = text.split()
         bad_count = 0
         cleaned_words = []
-        for w in words:
-            stripped = w.strip(".,!?").lower()
+        for word in words:
+            stripped = word.strip(".,!?").lower()
             if stripped in bad_words:
                 bad_count += 1
-                cleaned_words.append("*" * len(w))
+                cleaned_words.append("*" * len(word))
             else:
-                cleaned_words.append(w)
+                cleaned_words.append(word)
 
         if bad_count > 3:
             return False, "Review blocked: exceeds maximum of 3 prohibited words."
@@ -132,6 +146,18 @@ class StorageManager:
         self._write_json(self.reviews_file, reviews)
         self._recalculate_book_rating(book_id, reviews)
         return True, "Review approved and published."
+
+
+    def get_book_reviews(self, book_id):
+        """Return all reviews belonging to a particular book."""
+
+        reviews = self._read_json(self.reviews_file)
+
+        return [
+            review for review in reviews
+            if review["bookID"] == book_id
+        ]
+
 
     def _recalculate_book_rating(self, book_id, reviews):
         book_reviews = [r["rating"] for r in reviews if r["bookID"] == book_id]

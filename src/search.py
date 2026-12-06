@@ -61,9 +61,15 @@ def image_matches(image_file, books, covers_dir):
         path = os.path.join(covers_dir, b.get("cover", ""))
         if not b.get("cover") or not os.path.exists(path):
             continue
-        with Image.open(path) as cover:
-            distance = bin(target ^ dhash(cover)).count("1")
+        try:
+            with Image.open(path) as cover:
+                distance = bin(target ^ dhash(cover)).count("1")
+
+        except (UnidentifiedImageError, OSError):
+            continue
+
         if distance <= MAX_HASH_DISTANCE:
             matches.append((distance, b))
+            
     matches.sort(key=lambda m: m[0])
     return [b for _, b in matches]
