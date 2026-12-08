@@ -86,7 +86,7 @@ class SearchBooksTest(unittest.TestCase):
             self.db.search_books(image=io.BytesIO(b"not an image"))
 
     def test_book_without_cover_skipped_by_image_search(self):
-        self.assertNotIn("B004", self.ids(image=self.cover(1)))
+        self.assertNotIn(4, self.ids(image=self.cover(1)))
 
 
 if __name__ == "__main__":

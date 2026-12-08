@@ -12,5 +12,12 @@
     "role": "MR",
     "balance": 0.0,
     "suspended": false
+  },
+  {
+    "userID": "U003",
+    "name": "Abigail",
+    "role": "RC",
+    "balance": 300.0,
+    "suspended": false
   }
 ]
