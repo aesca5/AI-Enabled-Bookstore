@@ -4,20 +4,28 @@
     "name": "Jamis",
     "role": "VP",
     "balance": 100.0,
-    "suspended": false
+    "suspended": false,
+    "totalSpent": 18.99,
+    "purchaseHistory": []
   },
   {
     "userID": "U002",
     "name": "Abigail",
     "role": "MR",
     "balance": 0.0,
-    "suspended": false
+    "suspended": false,
+    "totalSpent": 0.0,
+    "purchaseHistory": []
   },
   {
     "userID": "U003",
-    "name": "Abigail",
+    "name": "customer",
     "role": "RC",
-    "balance": 300.0,
-    "suspended": false
+    "balance": 274.02,
+    "suspended": false,
+    "totalSpent": 25.98,
+    "purchaseHistory": [
+      "ORD-0002"
+    ]
   }
 ]

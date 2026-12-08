@@ -227,13 +227,51 @@ if search_button.button("Search", use_container_width=True):
     st.rerun()
 
 nav = st.columns(6)
-for column, label in zip(nav[:4], ["Home", "Catalog", "Categories", "My Orders"]):
+for column, label in zip(nav[:3], ["Home", "Catalog", "Categories"]):
     column.button(label, use_container_width=True)
+if nav[3].button("My Orders", use_container_width=True):
+    st.switch_page("pages/my-orders.py")
 if nav[4].button("AI Chat Assistant", use_container_width=True):
     st.session_state.chat_open = True
-profile = nav[5].selectbox("Profile / Login", ["Guest (VS)", "Customer (RC)", "VIP (VP)", "Manager (MR)"], label_visibility="collapsed")
-st.session_state.user.user_rank = profile[-3:-1]
-st.session_state.user.is_logged_in = profile != "Guest (VS)"
+
+#-----TEMPORARY USER-----#
+users = db.get_all_users()
+
+profiles = {
+    "Guest (VS)": None
+}
+
+for account in users:
+    label = (
+        f"{account['name']} "
+        f"({account['role']}) - {account['userID']}"
+    )
+    profiles[label] = account
+
+profile = nav[5].selectbox(
+    "Profile / Login",
+    list(profiles.keys()),
+    label_visibility="collapsed"
+)
+
+selected_account = profiles[profile]
+
+if selected_account is None:
+    st.session_state.user.user_id = None
+    st.session_state.user.user_rank = "VS"
+    st.session_state.user.is_logged_in = False
+
+elif selected_account.get("suspended", False):
+    st.session_state.user.user_id = None
+    st.session_state.user.user_rank = "VS"
+    st.session_state.user.is_logged_in = False
+    st.error("This account is suspended. Please contact the manager.")
+
+else:
+    st.session_state.user.user_id = selected_account["userID"]
+    st.session_state.user.user_rank = selected_account["role"]
+    st.session_state.user.is_logged_in = True
+#---end TMP USER---#
 
 # Visual book search
 st.info("### AI-Powered Visual Search & Personalized Recommendations")

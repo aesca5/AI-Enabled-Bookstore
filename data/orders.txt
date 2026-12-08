@@ -1,1 +1,42 @@
-[]
+[
+  {
+    "orderID": "ORD-0001",
+    "userID": "U001",
+    "items": [
+      {
+        "bookID": 8,
+        "title": "Frankenstein",
+        "quantity": 2,
+        "unitPrice": 9.99
+      }
+    ],
+    "subtotal": 18.99,
+    "fine": 0.0,
+    "total": 18.99,
+    "timestamp": "2026-12-08T10:00:00",
+    "status": "Completed"
+  },
+  {
+    "orderID": "ORD-0002",
+    "userID": "U003",
+    "items": [
+      {
+        "bookID": 9,
+        "title": "Moby Dick",
+        "quantity": 1,
+        "unitPrice": 15.99
+      },
+      {
+        "bookID": 8,
+        "title": "Frankenstein",
+        "quantity": 1,
+        "unitPrice": 9.99
+      }
+    ],
+    "subtotal": 25.98,
+    "fine": 0.0,
+    "total": 25.98,
+    "timestamp": "2026-12-08T11:21:09.769078",
+    "status": "Completed"
+  }
+]

@@ -35,3 +35,14 @@ class ChatMessage:
     text: str
     timestamp: datetime = field(default_factory=datetime.now)
     suggested_books: list[int] = field(default_factory=list)
+
+@dataclass
+class Order:
+    order_id: str
+    user_id: str
+    items: list[dict]
+    subtotal: float
+    fine: float
+    total: float
+    timestamp: str
+    status: str = "Completed"

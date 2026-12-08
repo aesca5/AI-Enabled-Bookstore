@@ -1,8 +1,8 @@
 import streamlit as st
 
-from services.app_data import get_books
+from models import UserSession
+from services.app_data import get_books, get_db
 from components.cart_components import shopping_cart_panel
-st.session_state.setdefault("cart", {})
 
 st.set_page_config(
     page_title="Shopping Cart | Libjaras",
@@ -10,6 +10,11 @@ st.set_page_config(
     layout="wide"
 )
 
-books = get_books()
+# Initialize session state if the page is opened directly
+st.session_state.setdefault("cart", {})
+st.session_state.setdefault("user", UserSession())
 
-shopping_cart_panel(books)
+books = get_books()
+db = get_db()
+
+shopping_cart_panel(books, db)
