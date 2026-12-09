@@ -42,13 +42,14 @@ def book_card(book: Book, prefix: str):
     st.write(f"⭐ {book.star_rating}/5 · **${book.price:.2f}**")
     #view details vs buy now button
     left, right = st.columns(2)
+    
     if left.button(
         "View Details",
         key=f"details-{prefix}-{book.book_id}",
         use_container_width=True
     ):
         st.session_state.selected_book_id = book.book_id
-        st.rerun()
+        st.switch_page("pages/book-details.py")
 
     if right.button(
         "Buy Now",
@@ -184,8 +185,12 @@ def chat_panel():
                     book = next(book for book in BOOKS if book.book_id == book_id)
                     st.markdown(f"**{book.title}** — {book.author}  \n⭐ {book.star_rating}/5 · ${book.price:.2f}")
                     a, b = st.columns(2)
-                    if a.button("View Book Page", key=f"chat-view-{message.message_id}-{book_id}"):
-                        st.info(book.summary)
+                    if a.button(
+                        "View Book Page",
+                        key=f"chat-view-{message.message_id}-{book_id}"
+                    ):
+                        st.session_state.selected_book_id = book.book_id
+                        st.switch_page("pages/book-details.py")
                     if b.button("Add to Cart", key=f"chat-cart-{message.message_id}-{book_id}"):
                         add_to_cart(book)
     if prompt := st.chat_input("Type your message or prompt here..."):
@@ -421,15 +426,6 @@ else:
 
             with column:
                 book_card(book, "catalog")
-
-# Display selected book details
-if st.session_state.selected_book_id is not None:
-    selected_book = get_book(
-        st.session_state.selected_book_id
-    )
-
-    if selected_book:
-        book_details_panel(selected_book)
 
  # AI Chat Assistant
 if st.session_state.chat_open:

@@ -51,3 +51,12 @@ class Order:
     discount_rate: float = 0.0
     tax: float = 0.0
     tax_rate: float = 0.0875
+
+@dataclass
+class Review:
+    user_id: str
+    book_id: int
+    rating: int
+    text: str
+    timestamp: str
+    verified_purchase: bool = False

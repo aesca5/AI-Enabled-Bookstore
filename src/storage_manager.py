@@ -102,30 +102,59 @@ class StorageManager:
         users.append(user_record)
         self._write_json(self.users_file, users)
 
-    # --- Review & Moderation Operations (UC-006, UC-013) ---
-    def submit_review(self, user_id, book_id, rating, text):
 
-        if not isinstance(rating, (int, float)) or not 1 <= rating <= 5:
+    # --- Review & Moderation Operations (UC-006, UC-013) ---
+
+    def _has_verified_purchase(self, user_id, book_id):
+        """Check whether the customer has completed an order containing this book."""
+
+        orders = self.get_all_orders()
+
+        for order in orders:
+            if (
+                str(order.get("userID")) != str(user_id)
+                or order.get("status") != "Completed"
+            ):
+                continue
+
+            for item in order.get("items", []):
+                if str(item.get("bookID")) == str(book_id):
+                    return True
+
+        return False
+
+    def _validate_review(self, rating, text):
+        """Validate rating and moderate review text."""
+
+        if (
+            not isinstance(rating, (int, float))
+            or isinstance(rating, bool)
+            or not 1 <= rating <= 5
+        ):
             return False, "Rating must be between 1 and 5."
+
+        if not isinstance(text, str):
+            return False, "Review must be text."
 
         text = text.strip()
 
         if not text:
             return False, "Review cannot be empty."
 
-        books = self.get_all_books()
-
-        if not any(b["bookID"] == book_id for b in books):
-            return False, "Book not found."
-
         with open(self.prohibited_file, "r", encoding="utf-8") as f:
-            bad_words = [w.strip().lower() for w in f if w.strip()]
+            bad_words = [
+                word.strip().lower()
+                for word in f
+                if word.strip()
+            ]
 
         words = text.split()
         bad_count = 0
         cleaned_words = []
+
         for word in words:
             stripped = word.strip(".,!?").lower()
+
             if stripped in bad_words:
                 bad_count += 1
                 cleaned_words.append("*" * len(word))
@@ -133,45 +162,188 @@ class StorageManager:
                 cleaned_words.append(word)
 
         if bad_count > 3:
-            return False, "Review blocked: exceeds maximum of 3 prohibited words."
+            return False, (
+                "Review blocked: exceeds maximum "
+                "of 3 prohibited words."
+            )
 
         processed_text = " ".join(cleaned_words)
+
+        return True, processed_text
+
+    def submit_review(self, user_id, book_id, rating, text):
+        """Submit one review per customer per book."""
+
+        valid, result = self._validate_review(rating, text)
+
+        if not valid:
+            return False, result
+
+        books = self.get_all_books()
+
+        book = next(
+            (
+                b for b in books
+                if str(b["bookID"]) == str(book_id)
+            ),
+            None
+        )
+
+        if book is None:
+            return False, "Book not found."
+
         reviews = self._read_json(self.reviews_file)
+
+        # Prevent duplicate reviews
+        existing = next(
+            (
+                r for r in reviews
+                if str(r["userID"]) == str(user_id)
+                and str(r["bookID"]) == str(book_id)
+            ),
+            None
+        )
+
+        if existing:
+            return False, (
+                "You have already reviewed this book. "
+                "You can edit your existing review instead."
+            )
+
+        verified = self._has_verified_purchase(
+            user_id, book_id
+        )
+
         reviews.append({
             "userID": user_id,
             "bookID": book_id,
             "rating": rating,
-            "text": processed_text,
+            "text": result,
+            "verifiedPurchase": verified,
             "timestamp": datetime.now().isoformat()
         })
+
         self._write_json(self.reviews_file, reviews)
+
         self._recalculate_book_rating(book_id, reviews)
+
         return True, "Review approved and published."
 
+    def edit_review(self, user_id, book_id, rating, text):
+        """Edit an existing review without creating another record."""
 
-    def get_book_reviews(self, book_id):
-        """Return all reviews belonging to a particular book."""
+        valid, result = self._validate_review(rating, text)
+
+        if not valid:
+            return False, result
 
         reviews = self._read_json(self.reviews_file)
 
-        return [
+        existing = next(
+            (
+                r for r in reviews
+                if str(r["userID"]) == str(user_id)
+                and str(r["bookID"]) == str(book_id)
+            ),
+            None
+        )
+
+        if existing is None:
+            return False, "No existing review was found."
+
+        existing["rating"] = rating
+        existing["text"] = result
+        existing["timestamp"] = datetime.now().isoformat()
+
+        existing["verifiedPurchase"] = (
+            self._has_verified_purchase(user_id, book_id)
+        )
+
+        self._write_json(self.reviews_file, reviews)
+
+        self._recalculate_book_rating(book_id, reviews)
+
+        return True, "Your review has been updated."
+
+    def get_book_reviews(self, book_id):
+        """Return reviews for a book with current purchase verification."""
+
+        reviews = self._read_json(self.reviews_file)
+
+        book_reviews = [
             review for review in reviews
-            if review["bookID"] == book_id
+            if str(review["bookID"]) == str(book_id)
         ]
 
+        # Refresh verification status using completed order history
+        changed = False
+
+        for review in book_reviews:
+            verified = self._has_verified_purchase(
+                review["userID"],
+                book_id
+            )
+
+            if review.get("verifiedPurchase") != verified:
+                review["verifiedPurchase"] = verified
+                changed = True
+
+        if changed:
+            self._write_json(self.reviews_file, reviews)
+
+            self._recalculate_book_rating(book_id, reviews)
+
+        return book_reviews
+
+    def get_user_book_review(self, user_id, book_id):
+        """Find a customer's existing review for a particular book."""
+
+        reviews = self.get_book_reviews(book_id)
+
+        return next(
+            (
+                review for review in reviews
+                if str(review["userID"]) == str(user_id)
+            ),
+            None
+        )
 
     def _recalculate_book_rating(self, book_id, reviews):
-        book_reviews = [r["rating"] for r in reviews if r["bookID"] == book_id]
-        if not book_reviews:
-            return
-        avg = round(sum(book_reviews) / len(book_reviews), 2)
-        books = self.get_all_books()
-        for b in books:
-            if b["bookID"] == book_id:
-                b["rating"] = avg
-                b["review_count"] = len(book_reviews)
-        self._write_json(self.books_file, books)
+        """Recalculate weighted average and unique review count."""
 
+        book_reviews = [
+            r for r in reviews
+            if str(r["bookID"]) == str(book_id)
+        ]
+
+        if not book_reviews:
+            average = 0.0
+        else:
+            weighted_total = 0
+            total_weight = 0
+
+            for review in book_reviews:
+                weight = (
+                    2 if review.get("verifiedPurchase", False)
+                    else 1
+                )
+
+                weighted_total += review["rating"] * weight
+                total_weight += weight
+
+            average = round(
+                weighted_total / total_weight, 2
+            )
+
+        books = self.get_all_books()
+
+        for book in books:
+            if str(book["bookID"]) == str(book_id):
+                book["rating"] = average
+                book["review_count"] = len(book_reviews)
+                break
+
+        self._write_json(self.books_file, books)
 
     # --- Order and Checkout Operations ---
     def get_all_users(self):
@@ -410,4 +582,4 @@ class StorageManager:
         if new_balance < 0:
             message += " Your account is now suspended."
 
-        return True, message, order
+        return True, message, order  
