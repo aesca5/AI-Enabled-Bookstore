@@ -127,9 +127,38 @@ def shopping_cart_panel(books, db):
                     st.rerun()
 
     st.divider()
-
+    
     subtotal = calculate_subtotal(books)
-    st.metric("Subtotal", f"${subtotal:.2f}")
+
+    user = st.session_state.user
+    is_vip = user.user_rank == "VP"
+
+    discount_rate = 0.10 if is_vip else 0.0
+    discount = round(subtotal * discount_rate, 2)
+
+    taxable_amount = subtotal - discount
+    tax = round(taxable_amount * 0.0875, 2)
+
+    estimated_total = round(taxable_amount + tax, 2)
+
+    st.subheader("Order Summary")
+
+    st.write(f"Subtotal: ${subtotal:.2f}")
+
+    if is_vip:
+        st.write(f"VIP Discount (10%): -${discount:.2f}")
+
+    st.write(f"Tax (8.75%): ${tax:.2f}")
+
+    st.divider()
+
+    st.metric("Estimated Total", f"${estimated_total:.2f}")
+
+    if is_vip:
+        st.success("VIP discount applied!")
+    else:
+        st.caption("Become a VIP customer by spending over $200.")
+
 
     if st.button("Clear Shopping Cart"):
         clear_cart()
@@ -183,54 +212,12 @@ def shopping_cart_panel(books, db):
             success, message, order = process_checkout(db)
 
             if success:
-                st.success(message)
 
-                st.subheader("Order Confirmation")
+                # Save completed order for confirmation page
+                st.session_state.completed_order = order
 
-                st.write(f"**Order ID:** {order['orderID']}")
-                st.write(f"**Order Date:** {order['timestamp']}")
-
-                st.divider()
-
-                for item in order["items"]:
-                    st.write(
-                        f"{item['title']} × {item['quantity']} "
-                        f"— ${item['unitPrice'] * item['quantity']:.2f}"
-                    )
-
-                st.divider()
-
-                st.write(
-                    f"Subtotal: ${order['subtotal']:.2f}"
-                )
-
-                st.write(
-                    f"Fine: ${order['fine']:.2f}"
-                )
-
-                st.write(
-                    f"**Total charged: ${order['total']:.2f}**"
-                )
-
-                # Refresh customer account information
-                updated_user = db.get_user(user.user_id)
-
-                if updated_user:
-                    st.write(
-                        f"**Remaining balance: "
-                        f"${updated_user['balance']:.2f}**"
-                    )
-
-                    if updated_user.get("suspended", False):
-                        st.warning(
-                            "Your balance is negative. "
-                            "Your account has been suspended. "
-                            "Please contact the manager."
-                        )
-
-                        user.is_logged_in = False
-                        user.user_id = None
-                        user.user_rank = "VS"
+                # Redirect customer to confirmation page
+                st.switch_page("pages/order-confirmation.py")
 
             else:
                 st.error(message)

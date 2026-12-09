@@ -36,6 +36,7 @@ class ChatMessage:
     timestamp: datetime = field(default_factory=datetime.now)
     suggested_books: list[int] = field(default_factory=list)
 
+
 @dataclass
 class Order:
     order_id: str
@@ -46,3 +47,7 @@ class Order:
     total: float
     timestamp: str
     status: str = "Completed"
+    discount: float = 0.0
+    discount_rate: float = 0.0
+    tax: float = 0.0
+    tax_rate: float = 0.0875

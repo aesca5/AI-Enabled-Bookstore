@@ -181,179 +181,6 @@ class StorageManager:
         return self._read_json(self.orders_file)
 
     def get_user_orders(self, user_id):
-        orders = self.get_all_orders()
-
-        return [
-            order for order in orders
-            if order["userID"] == user_id
-        ]
-
-    def _generate_order_id(self, orders):
-        highest = 0
-
-        for order in orders:
-            order_id = order.get("orderID", "")
-
-            if order_id.startswith("ORD-"):
-                try:
-                    number = int(order_id.split("-")[1])
-                    highest = max(highest, number)
-                except ValueError:
-                    continue
-
-        return f"ORD-{highest + 1:04d}"
-
-    def checkout(self, user_id, cart):
-        """
-        Process an entire shopping cart.
-
-        Returns:
-            (success, message, order)
-        """
-
-        # Validate customer
-        users = self.get_all_users()
-
-        user = next(
-            (u for u in users if u["userID"] == user_id),
-            None
-        )
-
-        if user is None:
-            return False, "Customer account not found.", None
-
-        if user.get("role") not in ("RC", "VP"):
-            return False, "Only RC and VP customers can purchase.", None
-
-        if user.get("suspended", False):
-            return False, "Your account is suspended.", None
-
-        if not cart:
-            return False, "Your shopping cart is empty.", None
-
-        # Load current catalog and orders
-        books = self.get_all_books()
-        orders = self.get_all_orders()
-
-        subtotal = Decimal("0.00")
-        order_items = []
-        inventory_updates = []
-
-        # Validate every item before changing anything
-        for book_id, quantity in cart.items():
-
-            if not isinstance(quantity, int) or isinstance(quantity, bool) or quantity <= 0:
-                return False, "Invalid book quantity.", None
-
-            book = next(
-                (
-                    b for b in books
-                    if str(b["bookID"]) == str(book_id)
-                ),
-                None
-            )
-
-            if book is None:
-                return False, f"Book {book_id} not found.", None
-
-            stock = int(book.get("quantity", 0))
-
-            if stock < quantity:
-                return False, (
-                    f"Insufficient stock for {book['title']}. "
-                    f"Only {stock} copies remain."
-                ), None
-
-            price = Decimal(str(book["price"]))
-
-            if price < 0:
-                return False, "Invalid book price.", None
-
-            item_total = price * quantity
-            subtotal += item_total
-
-            order_items.append({
-                "bookID": book["bookID"],
-                "title": book["title"],
-                "quantity": quantity,
-                "unitPrice": float(price.quantize(Decimal("0.01")))
-            })
-
-            inventory_updates.append((book, quantity))
-
-        # Calculate fine
-        balance = Decimal(str(user.get("balance", 0)))
-
-        fine = (
-            Decimal("1.00")
-            if subtotal > balance
-            else Decimal("0.00")
-        )
-
-        total = (subtotal + fine).quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP
-        )
-
-        new_balance = (balance - total).quantize(
-            Decimal("0.01"),
-            rounding=ROUND_HALF_UP
-        )
-
-        # Update customer information
-        user["balance"] = float(new_balance)
-
-        user["totalSpent"] = round(
-            float(user.get("totalSpent", 0)) + float(subtotal),
-            2
-        )
-
-        # Preserve existing purchase history
-        user.setdefault("purchaseHistory", [])
-
-        # Suspend if balance becomes negative
-        if new_balance < 0:
-            user["suspended"] = True
-
-        # Create order
-        order_id = self._generate_order_id(orders)
-
-        order = {
-            "orderID": order_id,
-            "userID": user_id,
-            "items": order_items,
-            "subtotal": float(subtotal.quantize(Decimal("0.01"))),
-            "fine": float(fine),
-            "total": float(total),
-            "timestamp": datetime.now().isoformat(),
-            "status": "Completed"
-        }
-
-        user["purchaseHistory"].append(order_id)
-
-        # Apply inventory changes
-        for book, quantity in inventory_updates:
-            book["quantity"] = int(book.get("quantity", 0)) - quantity
-
-        # Persist changes
-        # All validation is completed before these writes.
-        self._write_json(self.books_file, books)
-        self._write_json(self.users_file, users)
-
-        orders.append(order)
-        self._write_json(self.orders_file, orders)
-
-        message = f"Order {order_id} completed successfully!"
-
-        if fine > 0:
-            message += " A $1.00 insufficient-balance fine was applied."
-
-        if new_balance < 0:
-            message += " Your account is now suspended."
-
-        return True, message, order
-
-    def get_user_orders(self, user_id):
         user = self.get_user(user_id)
 
         if user is None:
@@ -375,3 +202,212 @@ class StorageManager:
             order for order in orders
             if order["userID"] == user_id
         ]
+
+    def _generate_order_id(self, orders):
+        highest = 0
+
+        for order in orders:
+            order_id = order.get("orderID", "")
+
+            if order_id.startswith("ORD-"):
+                try:
+                    number = int(order_id.split("-")[1])
+                    highest = max(highest, number)
+                except ValueError:
+                    continue
+
+        return f"ORD-{highest + 1:04d}"
+
+    
+    def checkout(self, user_id, cart):
+        """Process a shopping cart, apply discounts and tax, and update VIP status."""
+
+        CENT = Decimal("0.01")
+        TAX_RATE = Decimal("0.0875")
+        VIP_DISCOUNT_RATE = Decimal("0.10")
+        VIP_SPENDING_THRESHOLD = Decimal("200.00")
+
+        def money(value):
+            return Decimal(str(value)).quantize(
+                CENT, rounding=ROUND_HALF_UP
+            )
+
+        # Validate customer
+        users = self.get_all_users()
+
+        user = next(
+            (u for u in users if u["userID"] == user_id),
+            None
+        )
+
+        if user is None:
+            return False, "Customer account not found.", None
+
+        if user.get("role") not in ("RC", "VP"):
+            return False, "Only RC and VP customers can purchase.", None
+
+        if user.get("suspended", False):
+            return False, "Your account is suspended.", None
+
+        if not cart:
+            return False, "Your shopping cart is empty.", None
+
+        # Load catalog and orders
+        books = self.get_all_books()
+        orders = self.get_all_orders()
+
+        subtotal = Decimal("0.00")
+        order_items = []
+        inventory_updates = []
+
+        # Validate all cart items before modifying anything
+        for book_id, quantity in cart.items():
+
+            if (
+                not isinstance(quantity, int)
+                or isinstance(quantity, bool)
+                or quantity <= 0
+            ):
+                return False, "Invalid book quantity.", None
+
+            book = next(
+                (
+                    b for b in books
+                    if str(b["bookID"]) == str(book_id)
+                ),
+                None
+            )
+
+            if book is None:
+                return False, f"Book {book_id} not found.", None
+
+            stock = int(book.get("quantity", 0))
+
+            if stock < quantity:
+                return False, (
+                    f"Insufficient stock for {book['title']}. "
+                    f"Only {stock} copies remain."
+                ), None
+
+            try:
+                price = money(book["price"])
+            except Exception:
+                return False, "Invalid book price.", None
+
+            if not price.is_finite() or price < 0:
+                return False, "Invalid book price.", None
+
+            item_total = price * quantity
+            subtotal += item_total
+
+            order_items.append({
+                "bookID": book["bookID"],
+                "title": book["title"],
+                "quantity": quantity,
+                "unitPrice": float(price)
+            })
+
+            inventory_updates.append((book, quantity))
+
+        subtotal = money(subtotal)
+
+        # Calculate VIP discount
+        is_vip = user.get("role") == "VP"
+
+        discount_rate = (
+            VIP_DISCOUNT_RATE if is_vip else Decimal("0.00")
+        )
+
+        discount = money(subtotal * discount_rate)
+
+        # Calculate tax after discount
+        taxable_amount = subtotal - discount
+        tax = money(taxable_amount * TAX_RATE)
+
+        # Preserve existing insufficient-balance fine rule
+        balance = money(user.get("balance", 0))
+
+        fine = (
+            Decimal("1.00")
+            if subtotal > balance
+            else Decimal("0.00")
+        )
+
+        # Calculate final amount
+        total = money(
+            subtotal - discount + tax + fine
+        )
+
+        new_balance = money(balance - total)
+
+        # Update customer spending
+        previous_spending = money(user.get("totalSpent", 0))
+        new_spending = money(previous_spending + subtotal)
+
+        user["balance"] = float(new_balance)
+        user["totalSpent"] = float(new_spending)
+
+        # Preserve purchase history
+        user.setdefault("purchaseHistory", [])
+
+        # Promote regular customers after spending over $200
+        promoted = False
+
+        if (
+            user.get("role") == "RC"
+            and new_spending > VIP_SPENDING_THRESHOLD
+        ):
+            user["role"] = "VP"
+            promoted = True
+
+        # Suspend account if balance becomes negative
+        if new_balance < 0:
+            user["suspended"] = True
+
+        # Generate order
+        order_id = self._generate_order_id(orders)
+
+        order = {
+            "orderID": order_id,
+            "userID": user_id,
+            "items": order_items,
+            "subtotal": float(subtotal),
+            "discountRate": float(discount_rate),
+            "discount": float(discount),
+            "taxRate": float(TAX_RATE),
+            "tax": float(tax),
+            "fine": float(fine),
+            "total": float(total),
+            "timestamp": datetime.now().isoformat(),
+            "status": "Completed"
+        }
+
+        user["purchaseHistory"].append(order_id)
+
+        # Update inventory
+        for book, quantity in inventory_updates:
+            book["quantity"] = int(book.get("quantity", 0)) - quantity
+
+        # Persist changes
+        self._write_json(self.books_file, books)
+        self._write_json(self.users_file, users)
+
+        orders.append(order)
+        self._write_json(self.orders_file, orders)
+
+        # Generate confirmation message
+        message = f"Order {order_id} completed successfully!"
+
+        if discount > 0:
+            message += " Your 10% VIP discount was applied."
+
+        if fine > 0:
+            message += " A $1.00 insufficient-balance fine was applied."
+
+        if promoted:
+            message += " Congratulations! You have been promoted to VIP!"
+
+        if new_balance < 0:
+            message += " Your account is now suspended."
+
+        return True, message, order

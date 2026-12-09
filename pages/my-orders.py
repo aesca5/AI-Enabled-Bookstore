@@ -133,19 +133,20 @@ else:
 
             st.divider()
 
-            col1, col2 = st.columns(2)
+            st.write(f"Subtotal: ${order.get('subtotal', 0):.2f}")
 
-            with col1:
-                st.write(
-                    f"Subtotal: ${order.get('subtotal', 0):.2f}"
-                )
+            discount = order.get("discount", 0)
 
-                st.write(
-                    f"Fine: ${order.get('fine', 0):.2f}"
-                )
+            if discount > 0:
+                st.write(f"VIP Discount (10%): -${discount:.2f}")
 
-            with col2:
-                st.metric(
-                    "Total Charged",
-                    f"${order.get('total', 0):.2f}"
-                )
+            st.write(f"Tax (8.75%): ${order.get('tax', 0):.2f}")
+
+            st.write(f"Fine: ${order.get('fine', 0):.2f}")
+
+            st.divider()
+
+            st.metric(
+                "Total Charged",
+                f"${order.get('total', 0):.2f}"
+            )
