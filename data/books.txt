@@ -53,7 +53,8 @@
     "review_count": 4,
     "summary": "Bilbo Baggins joins a company of dwarves on an unexpected adventure.",
     "cover": "B004.png",
-    "year": 1937
+    "year": 1937,
+    "views": 2
   },
   {
     "bookID": 5,
@@ -105,11 +106,12 @@
     "publisher": "Penguin Publishing Group",
     "price": 9.99,
     "quantity": 11,
-    "rating": 0.0,
-    "review_count": 0,
+    "rating": 5.0,
+    "review_count": 1,
     "summary": "In trying to create life, the young student Victor Frankenstein unleashes forces beyond his control, setting into motion a long and tragic chain of events that brings Victor to the very brink of madness.",
     "cover": "B008.jpg",
-    "year": 1818
+    "year": 1818,
+    "views": 2
   },
   {
     "bookID": 9,
@@ -119,11 +121,12 @@
     "publisher": "Union Square & Co.",
     "price": 15.99,
     "quantity": 8,
-    "rating": 0.0,
-    "review_count": 0,
+    "rating": 4.0,
+    "review_count": 1,
     "summary": "Sailor Ishmael narrates the obsessive quest of Captain Ahab, who commands the whaling ship Pequod in pursuit of Moby Dick, a giant white sperm whale that destroyed his leg.",
     "cover": "B009.jpg",
-    "year": 1851
+    "year": 1851,
+    "views": 2
   },
   {
     "bookID": 10,
@@ -189,11 +192,12 @@
     "publisher": "Charles Scribner's Sons",
     "price": 11.99,
     "quantity": 20,
-    "rating": 0.0,
-    "review_count": 0,
+    "rating": 4.5,
+    "review_count": 2,
     "summary": "Nick Carraway becomes fascinated by his mysterious millionaire neighbor Jay Gatsby, whose extravagant lifestyle conceals an obsession with rekindling a lost romance.",
     "cover": "B014.jpg",
-    "year": 1925
+    "year": 1925,
+    "views": 3
   },
   {
     "bookID": 15,

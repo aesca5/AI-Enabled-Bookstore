@@ -70,5 +70,37 @@
     "text": "The pacing felt uneven.",
     "timestamp": "2026-12-04T12:00:00",
     "verifiedPurchase": false
+  },
+  {
+    "userID": "VS-demo1",
+    "bookID": 14,
+    "rating": 5,
+    "text": "awesome book",
+    "timestamp": "2026-12-01T12:00:00",
+    "verifiedPurchase": false
+  },
+  {
+    "userID": "VS-demo2",
+    "bookID": 14,
+    "rating": 4,
+    "text": "hate the ending but the rest was good",
+    "timestamp": "2026-12-02T12:00:00",
+    "verifiedPurchase": false
+  },
+  {
+    "userID": "VS-demo3",
+    "bookID": 8,
+    "rating": 5,
+    "text": "good movie",
+    "timestamp": "2026-12-03T12:00:00",
+    "verifiedPurchase": false
+  },
+  {
+    "userID": "VS-demo4",
+    "bookID": 9,
+    "rating": 4,
+    "text": "i understand him",
+    "timestamp": "2026-12-04T12:00:00",
+    "verifiedPurchase": false
   }
 ]
