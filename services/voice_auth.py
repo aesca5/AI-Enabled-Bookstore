@@ -8,7 +8,6 @@ import io
 import wave
 
 import numpy as np
-from scipy.fft import dct
 
 
 def voice_features(audio_bytes):
@@ -39,7 +38,14 @@ def voice_features(audio_bytes):
         np.max(spectrum[:, bins[i]:bins[i + 2] + 1], axis=1)
         for i in range(26)
     ], axis=1)
-    cepstra = dct(np.log(energies + 1e-8), type=2, norm="ortho", axis=1)[:, 1:14]
+    log_energies = np.log(energies + 1e-8)
+    indices = np.arange(energies.shape[1], dtype=np.float32)
+    transform = np.cos(
+        (np.pi / energies.shape[1]) * (indices + 0.5)[:, None] * indices[None, :]
+    )
+    transform[0, :] *= np.sqrt(1 / energies.shape[1])
+    transform[1:, :] *= np.sqrt(2 / energies.shape[1])
+    cepstra = (log_energies @ transform.T)[:, 1:14]
     vector = np.concatenate((cepstra.mean(axis=0), cepstra.std(axis=0)))
     norm = np.linalg.norm(vector)
     if not np.isfinite(vector).all() or norm == 0:
