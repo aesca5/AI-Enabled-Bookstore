@@ -3,4 +3,5 @@ __pycache__/
 .streamlit/secrets.toml
 .DS_Store
 data/faces.txt
+data/voiceprints.txt
 face_models/
