@@ -1,0 +1,60 @@
+"""Small speaker-matching demo based on averaged MFCC features.
+
+This is an educational classifier for a controlled classroom demo, not a
+production biometric. It stores a feature vector rather than the recording.
+"""
+
+import io
+import wave
+
+import numpy as np
+from scipy.fft import dct
+
+
+def voice_features(audio_bytes):
+    """Return a compact MFCC mean/std vector from a browser-recorded WAV."""
+    try:
+        with wave.open(io.BytesIO(audio_bytes), "rb") as wav:
+            rate = wav.getframerate()
+            channels = wav.getnchannels()
+            width = wav.getsampwidth()
+            frames = wav.getnframes()
+            if width != 2 or rate < 8000 or frames < rate // 2 or frames > rate * 12:
+                return None
+            audio = np.frombuffer(wav.readframes(frames), dtype="<i2").astype(np.float32)
+        audio = audio.reshape(-1, channels).mean(axis=1) / 32768.0
+    except (wave.Error, ValueError, OSError):
+        return None
+
+    frame_len = int(rate * 0.025)
+    hop = int(rate * 0.010)
+    if len(audio) < frame_len:
+        return None
+    frames = np.lib.stride_tricks.sliding_window_view(audio, frame_len)[::hop]
+    frames = frames * np.hamming(frame_len).astype(np.float32)
+    spectrum = np.abs(np.fft.rfft(frames, n=512)) ** 2
+    # A compact mel-like triangular filter bank.
+    bins = np.linspace(0, spectrum.shape[1] - 1, 28).astype(int)
+    energies = np.stack([
+        np.max(spectrum[:, bins[i]:bins[i + 2] + 1], axis=1)
+        for i in range(26)
+    ], axis=1)
+    cepstra = dct(np.log(energies + 1e-8), type=2, norm="ortho", axis=1)[:, 1:14]
+    vector = np.concatenate((cepstra.mean(axis=0), cepstra.std(axis=0)))
+    norm = np.linalg.norm(vector)
+    if not np.isfinite(vector).all() or norm == 0:
+        return None
+    return (vector / norm).round(6).tolist()
+
+
+def voice_matches(enrolled, sample, threshold=0.88):
+    """Compare feature vectors using cosine similarity."""
+    try:
+        left = np.asarray(enrolled, dtype=float)
+        right = np.asarray(sample, dtype=float)
+        if left.shape != right.shape or left.ndim != 1 or left.size != 26:
+            return False
+        similarity = float(np.dot(left, right) / (np.linalg.norm(left) * np.linalg.norm(right)))
+        return np.isfinite(similarity) and similarity >= threshold
+    except (TypeError, ValueError, ZeroDivisionError):
+        return False
