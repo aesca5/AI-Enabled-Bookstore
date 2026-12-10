@@ -10,9 +10,9 @@
         "unitPrice": 9.99
       }
     ],
-    "subtotal": 18.99,
+    "subtotal": 19.98,
     "fine": 0.0,
-    "total": 18.99,
+    "total": 19.98,
     "timestamp": "2026-12-08T10:00:00",
     "status": "Completed"
   },

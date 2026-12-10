@@ -3,9 +3,16 @@
 import streamlit as st
 
 from components.auth_components import render_auth_controls
+from services.app_data import get_db
 from services.auth_service import revalidate_session
 
 CATALOG_PAGE = "pages/catalog.py"
+
+
+def manager_link():
+    """Extra navigation row that only managers see."""
+    if st.session_state.user.user_rank == "MR":
+        st.page_link("pages/store-reports.py", label="Store Reports & Moderation", icon="📊")
 
 
 def init_page_state(db):
@@ -27,6 +34,8 @@ def _run_search():
     history = st.session_state.user.search_history
     if query and (not history or history[-1] != query):
         history.append(query)
+    if query and st.session_state.user.user_id:
+        get_db().record_search(st.session_state.user.user_id, query)
 
     st.session_state["_goto_catalog"] = True
 
@@ -59,3 +68,4 @@ def render_header(db, active):
     if nav[4].button("AI Chat Assistant", width="stretch"):
         st.session_state.chat_open = True
     render_auth_controls(db, nav[5])
+    manager_link()

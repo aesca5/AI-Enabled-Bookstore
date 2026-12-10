@@ -58,7 +58,8 @@ def load_books():
             availability=int(record.get("quantity", 0)),
             summary=record.get("summary", ""),
             review_count=int(record.get("review_count", 0)),
-            popularity=int(record.get("popularity", 0))
+            popularity=int(record.get("popularity", 0)),
+            year=record.get("year")
         )
 
         books.append(book)

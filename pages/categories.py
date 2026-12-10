@@ -20,6 +20,7 @@ def open_catalog(genre="All"):
     st.session_state.catalog_genre = genre
     st.session_state.catalog_author = "All"
     st.session_state.catalog_price = "All"
+    st.session_state.catalog_year = "All"
     st.session_state.catalog_sort = "Popularity"
     st.switch_page("pages/catalog.py")
 

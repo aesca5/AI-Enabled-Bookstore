@@ -1,6 +1,7 @@
 """Review section for the book details page (UC-006)."""
 
 from datetime import datetime
+from uuid import uuid4
 
 import streamlit as st
 
@@ -96,7 +97,9 @@ def render_review_list(db, book, reviews, current_user_id=None):
             body, badge = st.columns([3, 1])
 
             with body:
-                name = names.get(str(review["userID"])) or "Customer"
+                name = names.get(str(review["userID"])) or (
+                    "Visitor" if str(review["userID"]).startswith("VS-") else "Customer"
+                )
                 if current_user_id and str(review["userID"]) == str(current_user_id):
                     name += " (you)"
 
@@ -122,16 +125,16 @@ def render_review_form(db, book, user):
     st.header("Write a Review")
     _show_flash()
 
-    if not user.is_logged_in or not user.user_id:
-        st.info("Please log in to submit a review.")
-        return
+    # Anyone may review; visitors get an ID that lasts for their session.
+    is_customer = user.user_rank in ("RC", "VP")
+    reviewer_id = user.user_id or st.session_state.setdefault(
+        "visitor_id", f"VS-{uuid4().hex[:8]}"
+    )
+    if not user.user_id:
+        st.caption("You are reviewing as a visitor.")
 
-    if user.user_rank not in ("RC", "VP"):
-        st.info("Only customer accounts can submit book reviews.")
-        return
-
-    existing_review = db.get_user_book_review(user.user_id, book.book_id)
-    verified = db.has_verified_purchase(user.user_id, book.book_id)
+    existing_review = db.get_user_book_review(reviewer_id, book.book_id)
+    verified = db.has_verified_purchase(reviewer_id, book.book_id)
 
     # UC-006 alternative flow: reviewer has not bought the book.
     if not verified:
@@ -140,7 +143,7 @@ def render_review_form(db, book, user):
             "reviews from verified buyers carry more weight in the book's rating."
         )
 
-    warnings = int((db.get_user(user.user_id) or {}).get("warnings", 0))
+    warnings = int((db.get_user(reviewer_id) or {}).get("warnings", 0))
     limit = db.MAX_WARNINGS + 1
     consequence = (
         "your VIP status will be removed"
@@ -156,8 +159,8 @@ def render_review_form(db, book, user):
 
     st.caption(
         f"Prohibited words are replaced with asterisks. A review with more "
-        f"than {db.MAX_PROHIBITED_WORDS} prohibited words is blocked and "
-        f"gives your account a warning."
+        f"than {db.MAX_PROHIBITED_WORDS} prohibited words is blocked"
+        + (" and gives your account a warning." if is_customer else ".")
     )
 
     if existing_review:
@@ -194,7 +197,7 @@ def render_review_form(db, book, user):
         if submitted:
             save = db.edit_review if existing_review else db.submit_review
             success, message = save(
-                user_id=user.user_id,
+                user_id=reviewer_id,
                 book_id=book.book_id,
                 rating=rating,
                 text=review_text,

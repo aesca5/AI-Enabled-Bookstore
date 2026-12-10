@@ -157,7 +157,7 @@ def shopping_cart_panel(books, db):
     if is_vip:
         st.success("VIP discount applied!")
     else:
-        st.caption("Become a VIP customer by spending over $200.")
+        st.caption("Become a VIP customer with more than 3 orders or by spending over $200.")
 
 
     if st.button("Clear Shopping Cart"):
