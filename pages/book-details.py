@@ -57,7 +57,7 @@ with right:
     st.write(f"**Publisher:** {book.publisher}")
     st.write(f"**Genre:** {book.genre}")
     if book.year:
-        st.write(f"**Published:** {book.year}")
+        st.write(f"**Published:** {book.year if book.year > 0 else f'{-book.year} BC'}")
     st.write(f"**Price:** ${book.price:.2f}")
     st.write(f"**Available copies:** {book.availability}")
 
