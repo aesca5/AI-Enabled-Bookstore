@@ -59,6 +59,25 @@ def _submit_voice_enrollment():
         st.session_state["auth_feedback"] = "Voice sign-in is ready. You can now sign in with your account ID and voice."
 
 
+def _submit_voice_sign_in():
+    """Authenticate a biometric account using its recorded voice sample."""
+    account_id = st.session_state.get("voice_signin_id", "")
+    recording = st.session_state.get("voice_signin_sample")
+    db = get_db()
+    account = db.get_user(account_id.strip().upper()) if account_id else None
+    features = voice_features(recording.getvalue()) if recording else None
+    if not account or account.get("role") not in BIOMETRIC_ROLES:
+        st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
+    elif account.get("suspended", False):
+        st.session_state["auth_feedback"] = SUSPENDED_ACCOUNT_MESSAGE
+    elif not account.get("voiceprint"):
+        st.session_state["auth_feedback"] = "Set up voice sign-in first using the account password."
+    elif features is None or not voice_matches(account["voiceprint"], features):
+        st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
+    else:
+        sign_in(st.session_state, account, auth_method="voice")
+
+
 def render_auth_controls(db, slot):
     """Render sign-in or current-account controls in a Streamlit column/slot."""
     signed_in = revalidate_session(db, st.session_state)
@@ -92,20 +111,10 @@ def render_auth_controls(db, slot):
                 st.caption('Enter your account ID and say “Libjaras helps me find my next book” in a quiet room.')
                 voice_id = st.text_input("Account ID", key="voice_signin_id", placeholder="e.g. U001")
                 recording = st.audio_input("Record your voice", key="voice_signin_sample")
-                if st.button("Sign in with voice", type="primary", key="voice-sign-in", use_container_width=True):
-                    account = db.get_user(voice_id.strip().upper()) if voice_id else None
-                    features = voice_features(recording.getvalue()) if recording else None
-                    if not account or account.get("role") not in BIOMETRIC_ROLES:
-                        st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
-                    elif account.get("suspended", False):
-                        st.session_state["auth_feedback"] = SUSPENDED_ACCOUNT_MESSAGE
-                    elif not account.get("voiceprint"):
-                        st.session_state["auth_feedback"] = "Set up voice sign-in first using the account password."
-                    elif features is None or not voice_matches(account["voiceprint"], features):
-                        st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
-                    else:
-                        sign_in(st.session_state, account)
-                        st.rerun()
+                st.button(
+                    "Sign in with voice", type="primary", key="voice-sign-in",
+                    use_container_width=True, on_click=_submit_voice_sign_in,
+                )
             with tab_enroll:
                 st.caption('Verify the account password once, then record “Libjaras helps me find my next book” for 2–5 seconds.')
                 enroll_id = st.text_input("Account ID", key="voice_enroll_id", placeholder="e.g. U001")

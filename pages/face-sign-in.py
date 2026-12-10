@@ -65,7 +65,7 @@ if photo:
     if vector is not None:
         status, account = authenticate_face(db, vector)
         if status == "authenticated":
-            sign_in(st.session_state, account)
+            sign_in(st.session_state, account, auth_method="face")
             st.session_state["face_attempts"] = 0
             st.switch_page("app.py")
         elif status == "suspended":
