@@ -29,13 +29,13 @@ MAX_ATTEMPTS = 3
 MAX_SIDE = 640
 
 
-def _model_path(model):
-    """Download a model on first use (about 39 MB in total) and verify it."""
+def _model_path(model, base_url=MODEL_URL):
+    """Download a model on first use and verify it."""
     name, sha256 = model
     path = os.path.join(MODEL_DIR, os.path.basename(name))
     if not os.path.exists(path):
         os.makedirs(MODEL_DIR, exist_ok=True)
-        with urllib.request.urlopen(MODEL_URL + name, timeout=60) as response:
+        with urllib.request.urlopen(base_url + name, timeout=60) as response:
             data = response.read()
         if hashlib.sha256(data).hexdigest() != sha256:
             raise OSError(f"{name} failed its integrity check.")

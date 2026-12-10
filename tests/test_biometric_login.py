@@ -10,7 +10,7 @@ from services.auth_service import (
     revalidate_session,
 )
 from components import auth_components
-from services.voice_auth import load_voiceprint, save_voiceprint
+from services.voice_auth import load_voiceprint, save_voiceprint, voice_features
 
 
 class FakeDatabase:
@@ -55,17 +55,29 @@ class BiometricLoginTest(unittest.TestCase):
             active_patch.start()
             self.addCleanup(active_patch.stop)
 
-    def test_password_does_not_sign_in_biometric_roles_before_or_after_enrollment(self):
-        self.session.update(signin_account_id="U100", signin_password=self.password)
-        auth_components._submit_sign_in()
-        self.assertFalse(self.session["auth_verified"])
-        self.assertIn("voice sign-in", self.session["auth_feedback"])
+    def test_password_always_works_for_customers(self):
+        for voice in (None, [1.0] * 4):
+            self.session.update(signin_account_id="U100", signin_password=self.password)
+            with patch.object(auth_components, "load_voiceprint", return_value=voice):
+                auth_components._submit_sign_in()
+            self.assertTrue(self.session["auth_verified"])
+            self.assertTrue(revalidate_session(self.db, self.session))
 
-        self.session.update(signin_account_id="U100", signin_password=self.password)
-        with patch.object(auth_components, "load_voiceprint", return_value=[1.0] * 26):
-            auth_components._submit_sign_in()
+    def test_voice_stops_after_three_failures(self):
+        recording = SimpleNamespace(getvalue=lambda: b"demo wav")
+        self.session.update(voice_signin_id="U100", voice_signin_sample=recording)
+        with patch.object(auth_components, "voice_features", return_value=[0.0, 1.0]), \
+                patch.object(auth_components, "load_voiceprint", return_value=[1.0, 0.0]):
+            for _ in range(3):
+                auth_components._submit_voice_sign_in()
+            self.assertIn("0 attempt", self.session["auth_feedback"])
+            auth_components._submit_voice_sign_in()
+        self.assertIn("failed 3 times", self.session["auth_feedback"])
         self.assertFalse(self.session["auth_verified"])
-        self.assertIn("voice sign-in", self.session["auth_feedback"])
+
+    def test_bad_recordings_are_explained(self):
+        with self.assertRaisesRegex(ValueError, "could not be read"):
+            voice_features(b"not audio")
 
     def test_manager_password_login_remains_available(self):
         self.session.update(signin_account_id="M100", signin_password=self.password)
@@ -110,7 +122,7 @@ class BiometricLoginTest(unittest.TestCase):
             self.assertIsNone(load_voiceprint("U100", path=path))
 
     def test_roles_requiring_biometrics_are_the_expected_roles(self):
-        self.assertEqual(BIOMETRIC_ROLES, {"RC", "VP", "SU"})
+        self.assertEqual(BIOMETRIC_ROLES, {"RC", "VP"})
 
 
 if __name__ == "__main__":

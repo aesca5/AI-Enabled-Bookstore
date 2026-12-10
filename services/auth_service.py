@@ -16,8 +16,8 @@ MAX_PASSWORD_LENGTH = 1024
 INVALID_CREDENTIALS_MESSAGE = "Account ID or password is incorrect."
 SUSPENDED_ACCOUNT_MESSAGE = "This account is suspended. Please contact a manager."
 CHAT_GREETING = "Hello! How can I help you find a book today?"
-SUPPORTED_ACCOUNT_ROLES = frozenset({"RC", "VP", "MR", "SU"})
-BIOMETRIC_ROLES = frozenset({"RC", "VP", "SU"})
+SUPPORTED_ACCOUNT_ROLES = frozenset({"RC", "VP", "MR"})
+BIOMETRIC_ROLES = frozenset({"RC", "VP"})
 
 
 def normalize_account_id(account_id):
@@ -211,13 +211,6 @@ def revalidate_session(db, session_state):
 
     if account.get("suspended", False):
         sign_out(session_state, SUSPENDED_ACCOUNT_MESSAGE)
-        return False
-
-    if (
-        account.get("role") in BIOMETRIC_ROLES
-        and session_state.get("auth_method") not in {"face", "voice"}
-    ):
-        sign_out(session_state, "Please sign in with your enrolled face or voice.")
         return False
 
     current_user.user_id = account["userID"]

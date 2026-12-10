@@ -4,4 +4,5 @@ __pycache__/
 .DS_Store
 data/faces.txt
 data/voiceprints.txt
+data/voices.txt
 face_models/

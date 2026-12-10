@@ -2,3 +2,4 @@ streamlit>=1.50,<2
 pillow>=10
 opencv-python-headless>=4.8
 numpy
+sherpa-onnx>=1.10
