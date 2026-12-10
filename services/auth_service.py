@@ -16,7 +16,8 @@ MAX_PASSWORD_LENGTH = 1024
 INVALID_CREDENTIALS_MESSAGE = "Account ID or password is incorrect."
 SUSPENDED_ACCOUNT_MESSAGE = "This account is suspended. Please contact a manager."
 CHAT_GREETING = "Hello! How can I help you find a book today?"
-SUPPORTED_ACCOUNT_ROLES = frozenset({"RC", "VP", "MR"})
+SUPPORTED_ACCOUNT_ROLES = frozenset({"RC", "VP", "MR", "SU"})
+BIOMETRIC_ROLES = frozenset({"RC", "VP", "SU"})
 
 
 def normalize_account_id(account_id):
