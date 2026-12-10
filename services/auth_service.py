@@ -7,7 +7,7 @@ import secrets
 from models import ChatMessage, UserSession
 
 
-AUTH_STATE_VERSION = 1
+AUTH_STATE_VERSION = 2
 PASSWORD_ALGORITHM = "pbkdf2_sha256"
 PASSWORD_ITERATIONS = 600_000
 SALT_BYTES = 16
@@ -131,6 +131,7 @@ def _reset_user_data(session_state):
     """Clear identity-bound UI state while keeping the guest browsing session."""
     session_state["user"] = UserSession()
     session_state["auth_verified"] = False
+    session_state["auth_method"] = None
     session_state["auth_account_name"] = None
     session_state["cart"] = {}
     session_state["messages"] = [ChatMessage(1, "ai", CHAT_GREETING)]
@@ -169,7 +170,7 @@ def initialize_auth_state(session_state):
         _reset_user_data(session_state)
 
 
-def sign_in(session_state, account):
+def sign_in(session_state, account, auth_method="password"):
     """Establish a session from an account already verified by authenticate_account."""
     session_state["user"] = UserSession(
         user_id=account["userID"],
@@ -178,6 +179,7 @@ def sign_in(session_state, account):
         search_history=list(account.get("searchHistory", [])),
     )
     session_state["auth_verified"] = True
+    session_state["auth_method"] = auth_method
     session_state["auth_account_name"] = account.get("name", account["userID"])
     session_state["auth_feedback"] = None
     session_state["auth_notice"] = None
@@ -209,6 +211,13 @@ def revalidate_session(db, session_state):
 
     if account.get("suspended", False):
         sign_out(session_state, SUSPENDED_ACCOUNT_MESSAGE)
+        return False
+
+    if (
+        account.get("role") in BIOMETRIC_ROLES
+        and session_state.get("auth_method") not in {"face", "voice"}
+    ):
+        sign_out(session_state, "Please sign in with your enrolled face or voice.")
         return False
 
     current_user.user_id = account["userID"]
