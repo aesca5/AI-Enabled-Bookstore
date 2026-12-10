@@ -27,12 +27,9 @@ def _submit_sign_in():
     st.session_state["signin_password"] = ""
 
     if status == "authenticated":
-        if account.get("role") in BIOMETRIC_ROLES:
-            st.session_state["auth_feedback"] = "Use voice sign-in for this account. Set it up once with the password if needed."
-        else:
-            sign_in(st.session_state, account)
-            st.session_state["signin_account_id"] = ""
-            st.session_state["auth_feedback"] = None
+        sign_in(st.session_state, account)
+        st.session_state["signin_account_id"] = ""
+        st.session_state["auth_feedback"] = None
     elif status == "suspended":
         st.session_state["auth_feedback"] = SUSPENDED_ACCOUNT_MESSAGE
     else:
@@ -87,7 +84,7 @@ def render_auth_controls(db, slot):
                 st.rerun()
         else:
             st.subheader("Sign in")
-            tab_voice, tab_enroll, tab_manager = st.tabs(["Voice sign in", "First-time voice setup", "Manager sign in"])
+            tab_password, tab_voice, tab_enroll = st.tabs(["Password", "Voice", "Set up voice"])
             with tab_voice:
                 st.caption('Enter your account ID and say “Libjaras helps me find my next book” in a quiet room.')
                 voice_id = st.text_input("Account ID", key="voice_signin_id", placeholder="e.g. U001")
@@ -115,10 +112,9 @@ def render_auth_controls(db, slot):
                     "Save voice setup", key="voice-enroll", use_container_width=True,
                     on_click=_submit_voice_enrollment,
                 )
-            with tab_manager:
-                st.caption("Manager accounts continue to use account ID and password.")
+            with tab_password:
                 with st.form("bookstore-sign-in"):
-                    st.text_input("Account ID", key="signin_account_id", placeholder="e.g. U002")
+                    st.text_input("Account ID", key="signin_account_id", placeholder="e.g. U001")
                     st.text_input("Password", type="password", key="signin_password")
                     st.form_submit_button(
                         "Sign in", type="primary", use_container_width=True,
