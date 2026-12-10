@@ -67,15 +67,21 @@ def render_auth_controls(db, slot):
         slot.warning(notice)
 
     if signed_in:
-        name = st.session_state.get("auth_account_name") or st.session_state.user.user_id
-        label = f"👤 {name}"
+        role = st.session_state.user.user_rank
+        role_name = {
+            "MR": "Manager",
+            "VP": "VIP Customer",
+            "RC": "Regular Customer",
+            "VS": "Visitor",
+        }.get(role, "Account")
+        label = f"👤 {role_name}"
     else:
         label = "Profile / Sign in"
 
     with slot.popover(label):
         if signed_in:
-            role = st.session_state.user.user_rank
-            st.write(f"Signed in as **{name}** ({role}).")
+            st.write(f"Signed in as **{role_name}**.")
+            st.page_link("pages/face-sign-in.py", label="Face sign-in setup", icon="🙂")
             if st.button("Sign out", key="auth-sign-out", use_container_width=True):
                 sign_out(st.session_state, "You have been signed out.")
                 st.rerun()
@@ -118,6 +124,8 @@ def render_auth_controls(db, slot):
                         "Sign in", type="primary", use_container_width=True,
                         on_click=_submit_sign_in,
                     )
+
+            st.page_link("pages/face-sign-in.py", label="Sign in with your face", icon="🙂")
 
             feedback = st.session_state.get("auth_feedback")
             if feedback:

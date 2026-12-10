@@ -17,6 +17,7 @@ class Book:
     reviews: list[str] = field(default_factory=list)
     popularity: int = 0
     review_count: int = 0
+    year: int | None = None
 
 
 @dataclass
@@ -35,6 +36,7 @@ class ChatMessage:
     text: str
     timestamp: datetime = field(default_factory=datetime.now)
     suggested_books: list[int] = field(default_factory=list)
+    source: str = ""
 
 
 @dataclass

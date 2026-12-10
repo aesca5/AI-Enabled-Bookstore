@@ -20,6 +20,7 @@ def open_catalog(genre="All"):
     st.session_state.catalog_genre = genre
     st.session_state.catalog_author = "All"
     st.session_state.catalog_price = "All"
+    st.session_state.catalog_year = "All"
     st.session_state.catalog_sort = "Popularity"
     st.switch_page("pages/catalog.py")
 
@@ -30,6 +31,7 @@ BOOKS = get_books()
 init_page_state(db)
 sidebar_cart(BOOKS)
 render_header(db, "categories")
+render_chat_panel(BOOKS)
 
 st.header("🗂️ Browse by Category")
 
@@ -62,5 +64,3 @@ else:
 
                 if st.button(f"Browse {genre}", key=f"category-{genre}", width="stretch"):
                     open_catalog(genre)
-
-render_chat_panel(BOOKS)

@@ -68,6 +68,16 @@ if account.get("suspended", False):
 
 st.divider()
 
+# Past searches can be run again (UC-007)
+searches = account.get("searchHistory", [])[-6:][::-1]
+if searches:
+    st.subheader("Recent Searches")
+    for column, query in zip(st.columns(6), searches):
+        if column.button(f"🔍 {query}", key=f"search-{query}", width="stretch"):
+            st.session_state.active_query = query
+            st.session_state["catalog_sort"] = "Relevance"
+            st.switch_page("pages/catalog.py")
+
 # Display purchase history
 st.subheader("Your Orders")
 

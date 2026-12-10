@@ -1,21 +1,18 @@
-import os
-import sys
 import streamlit as st
 
-from models import Book, ChatMessage, UserSession
+from models import ChatMessage, UserSession
 from services.app_data import get_db, get_books, get_book
-from services.cart_service import add_to_cart as cart_add_to_cart
 from services.auth_service import initialize_auth_state, revalidate_session
 from components.auth_components import render_auth_controls
+from components.book_components import book_card
 from components.cart_components import sidebar_cart
+from components.chat_components import render_chat_panel
+from components.nav import manager_link
 
 st.set_page_config(page_title="Libjaras Bookstore", page_icon="📚", layout="wide", initial_sidebar_state="collapsed")
 
 db = get_db()
 BOOKS = get_books()
-
-print(type(db))
-print(hasattr(db, "get_book_reviews"))
 
 def init_state():
     st.session_state.setdefault("user", UserSession())
@@ -26,182 +23,6 @@ def init_state():
     st.session_state.setdefault("visual_results", None)
     st.session_state.setdefault("selected_book_id", None)
     st.session_state.setdefault("current_page", "catalog")
-
-
-def add_to_cart(book: Book):
-    success, message = cart_add_to_cart(book)
-    if success:
-        st.toast(message)
-        st.rerun()
-    else:
-        st.warning(message)
-
-
-def book_card(book: Book, prefix: str):
-    st.image(book.cover_image, use_container_width=True)
-    st.subheader(book.title)
-    st.caption(book.author)
-    st.write(f"⭐ {book.star_rating}/5 · **${book.price:.2f}**")
-    #view details vs buy now button
-    left, right = st.columns(2)
-    
-    if left.button(
-        "View Details",
-        key=f"details-{prefix}-{book.book_id}",
-        use_container_width=True
-    ):
-        st.session_state.selected_book_id = book.book_id
-        st.switch_page("pages/book-details.py")
-
-    if right.button(
-        "Buy Now",
-        key=f"buy-{prefix}-{book.book_id}",
-        use_container_width=True
-    ):
-        add_to_cart(book)
-
-
-def book_details_panel(book):
-
-    st.divider()
-
-    st.header(f"📖 {book.title}")
-
-    left, right = st.columns([1, 2])
-
-    with left:
-        if book.cover_image:
-            st.image(book.cover_image, use_container_width=True)
-        else:
-            st.info("Book cover unavailable")
-
-    with right:
-        st.subheader(book.title)
-        st.write(f"**Author:** {book.author}")
-        st.write(f"**Publisher:** {book.publisher}")
-        st.write(f"**Genre:** {book.genre}")
-        st.write(f"**Price:** ${book.price:.2f}")
-        st.write(f"**Available copies:** {book.availability}")
-
-        st.write(
-            f"⭐ {book.star_rating:.1f}/5 "
-            f"({book.review_count} reviews)"
-        )
-
-        st.write("### Description")
-        st.write(book.summary)
-
-        if st.button("Add to Cart", key=f"details-cart-{book.book_id}"):
-            add_to_cart(book)
-
-    st.divider()
-
-    st.subheader("Customer Reviews")
-
-    reviews = db.get_book_reviews(book.book_id)
-
-    if not reviews:
-        st.info("This book has no reviews yet.")
-    else:
-        for review in reversed(reviews):
-
-            with st.container(border=True):
-                st.write(
-                    f"⭐ {review['rating']}/5"
-                )
-
-                st.write(review["text"])
-
-                st.caption(
-                    f"Posted: {review['timestamp']}"
-                )
-
-    st.divider()
-
-    st.subheader("Write a Review")
-
-    if not st.session_state.user.is_logged_in:
-        st.info("Please log in to submit a review.")
-
-    elif st.session_state.user.user_rank not in ("RC", "VP"):
-        st.info("Only customer accounts can submit book reviews.")
-
-    else:
-        with st.form(f"review-form-{book.book_id}"):
-
-            rating = st.slider(
-                "Your rating",
-                min_value=1,
-                max_value=5,
-                value=5,
-                step=1
-            )
-
-            review_text = st.text_area(
-                "Your review",
-                placeholder="Share your thoughts about this book..."
-            )
-
-            submitted = st.form_submit_button("Submit Review")
-
-            if submitted:
-
-                success, message = db.submit_review(
-                    user_id=st.session_state.user.user_id or "demo-user",
-                    book_id=book.book_id,
-                    rating=rating,
-                    text=review_text
-                )
-
-                if success:
-                    st.success(message)
-
-                    st.session_state.selected_book_id = book.book_id
-
-                    st.rerun()
-
-                else:
-                    st.error(message)
-
-    if st.button("Close Book Details", key=f"close-details-{book.book_id}"):
-        st.session_state.selected_book_id = None
-        st.rerun()
-
-def assistant_reply(prompt: str) -> ChatMessage:
-    text = prompt.lower()
-    if "hyperion" in text and ("description" in text or "about" in text):
-        return ChatMessage(len(st.session_state.messages) + 1, "ai", BOOKS[1].summary, suggested_books=[2])
-    if any(word in text for word in ("sci-fi", "science fiction", "dune", "recommend")):
-        return ChatMessage(len(st.session_state.messages) + 1, "ai", "Based on your preferences, here are two top picks:", suggested_books=[1, 2])
-    return ChatMessage(len(st.session_state.messages) + 1, "ai", "I can recommend books by genre, author, mood, or similarity to a title you enjoy.")
-
-
-def chat_panel():
-    header, close = st.columns([8, 1])
-    header.header("AI Chat Assistant")
-    if close.button("✕", help="Close assistant"):
-        st.session_state.chat_open = False
-        st.rerun()
-    with st.container(height=430):
-        for message in st.session_state.messages:
-            with st.chat_message("assistant" if message.sender == "ai" else "user"):
-                st.write(message.text)
-                for book_id in message.suggested_books:
-                    book = next(book for book in BOOKS if book.book_id == book_id)
-                    st.markdown(f"**{book.title}** — {book.author}  \n⭐ {book.star_rating}/5 · ${book.price:.2f}")
-                    a, b = st.columns(2)
-                    if a.button(
-                        "View Book Page",
-                        key=f"chat-view-{message.message_id}-{book_id}"
-                    ):
-                        st.session_state.selected_book_id = book.book_id
-                        st.switch_page("pages/book-details.py")
-                    if b.button("Add to Cart", key=f"chat-cart-{message.message_id}-{book_id}"):
-                        add_to_cart(book)
-    if prompt := st.chat_input("Type your message or prompt here..."):
-        st.session_state.messages.append(ChatMessage(len(st.session_state.messages) + 1, "user", prompt))
-        st.session_state.messages.append(assistant_reply(prompt))
-        st.rerun()
 
 
 init_state()
@@ -217,6 +38,8 @@ def update_search():
 
     if query:
         st.session_state.user.search_history.append(query)
+        if st.session_state.user.user_id:
+            db.record_search(st.session_state.user.user_id, query)
 
     #clear previous visual search results
     st.session_state.visual_results = None
@@ -247,6 +70,8 @@ if nav[4].button("AI Chat Assistant", use_container_width=True):
     st.session_state.chat_open = True
 
 render_auth_controls(db, nav[5])
+manager_link()
+render_chat_panel(BOOKS)
 
 # Visual book search
 st.info("### AI-Powered Visual Search & Personalized Recommendations")
@@ -277,14 +102,23 @@ if upload:
             )
 
     except ValueError as error:
+        st.session_state.visual_results = None
         st.error(str(error))
+else:
+    st.session_state.visual_results = None
 
 #AI recommendation
 if not st.session_state.active_query and st.session_state.visual_results is None:
-    st.header("AI Recommended for You")
-    for column, book in zip(st.columns(3), BOOKS[:3]):
+    user = st.session_state.user
+    personal = user.user_rank in ("RC", "VP")
+    st.header("AI Recommended for You" if personal else "Most Popular Books")
+    picks = db.get_recommendations(user.user_id)
+    if not picks:
+        st.info("No books are in stock right now.")
+    for column, (record, reason) in zip(st.columns(3), picks):
         with column:
-            book_card(book, "recommended")
+            st.caption(f"✨ {reason}")
+            book_card(get_book(int(record["bookID"])), "recommended")
 
 # Catalog filters
 st.header("Catalog Browse")
@@ -397,7 +231,3 @@ else:
             with column:
                 book_card(book, "catalog")
 
- # AI Chat Assistant
-if st.session_state.chat_open:
-    st.divider()
-    chat_panel()

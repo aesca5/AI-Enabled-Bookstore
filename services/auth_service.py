@@ -175,6 +175,7 @@ def sign_in(session_state, account):
         user_id=account["userID"],
         user_rank=account.get("role", "VS"),
         is_logged_in=True,
+        search_history=list(account.get("searchHistory", [])),
     )
     session_state["auth_verified"] = True
     session_state["auth_account_name"] = account.get("name", account["userID"])

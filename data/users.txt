@@ -5,12 +5,20 @@
     "role": "VP",
     "balance": 100.0,
     "suspended": false,
-    "totalSpent": 18.99,
-    "purchaseHistory": [],
+    "totalSpent": 19.98,
+    "purchaseHistory": [
+      "ORD-0001"
+    ],
     "passwordAlgorithm": "pbkdf2_sha256",
     "passwordIterations": 600000,
     "passwordSalt": "e927299a24569965a604886bf72da4e7",
-    "passwordHash": "0eb8ec0245ede97517550c9bdbfc9984f553e2fb0e77933f73acf79395b1d7b8"
+    "passwordHash": "0eb8ec0245ede97517550c9bdbfc9984f553e2fb0e77933f73acf79395b1d7b8",
+    "searchHistory": [
+      "fantasy"
+    ],
+    "viewHistory": [
+      4
+    ]
   },
   {
     "userID": "U002",

@@ -1,35 +1,27 @@
-"""AI chat assistant panel, rendered at the bottom of any page when opened."""
+"""AI chat assistant panel, shown under the page header when opened."""
 
 import streamlit as st
 
 from models import ChatMessage
 from components.book_components import add_book_to_cart
+from services.app_data import get_db
+
+from chat import reply
 
 
-def assistant_reply(prompt, books):
-    text = prompt.lower()
-    message_id = len(st.session_state.messages) + 1
-
-    hyperion = next((b for b in books if b.title.lower() == "hyperion"), None)
-    if hyperion and "hyperion" in text and ("description" in text or "about" in text):
-        return ChatMessage(message_id, "ai", hyperion.summary, suggested_books=[hyperion.book_id])
-
-    if any(word in text for word in ("sci-fi", "science fiction", "dune", "recommend")):
-        return ChatMessage(
-            message_id, "ai", "Based on your preferences, here are two top picks:", suggested_books=[1, 2]
-        )
-
-    return ChatMessage(
-        message_id, "ai",
-        "I can recommend books by genre, author, mood, or similarity to a title you enjoy.",
-    )
+def assistant_reply(prompt):
+    messages = st.session_state.messages
+    user = st.session_state.user
+    history = [{"role": "assistant" if m.sender == "ai" else "user", "content": m.text} for m in messages[1:]]
+    last_books = next((m.suggested_books for m in reversed(messages) if m.suggested_books), [])
+    answer = reply(prompt, get_db(), user.user_rank, user.user_id, history, last_books)
+    return ChatMessage(len(messages) + 2, "ai", answer["text"], suggested_books=answer["books"], source=answer["source"])
 
 
 def render_chat_panel(books):
     if not st.session_state.get("chat_open"):
         return
 
-    st.divider()
     header, close = st.columns([8, 1])
     header.header("AI Chat Assistant")
     if close.button("✕", help="Close assistant"):
@@ -40,12 +32,15 @@ def render_chat_panel(books):
         for message in st.session_state.messages:
             with st.chat_message("assistant" if message.sender == "ai" else "user"):
                 st.write(message.text)
+                if message.source:
+                    st.caption(message.source)
                 for book_id in message.suggested_books:
                     book = next((b for b in books if b.book_id == book_id), None)
                     if book is None:
                         continue
+                    stars = f"⭐ {book.star_rating:.1f}/5" if book.review_count else "No reviews yet"
                     st.markdown(
-                        f"**{book.title}** — {book.author}  \n⭐ {book.star_rating}/5 · ${book.price:.2f}"
+                        f"**{book.title}** — {book.author}  \n{stars} · \\${book.price:.2f}"
                     )
                     a, b = st.columns(2)
                     if a.button("View Book Page", key=f"chat-view-{message.message_id}-{book_id}"):
@@ -54,7 +49,11 @@ def render_chat_panel(books):
                     if b.button("Add to Cart", key=f"chat-cart-{message.message_id}-{book_id}"):
                         add_book_to_cart(book)
 
-    if prompt := st.chat_input("Type your message or prompt here..."):
-        st.session_state.messages.append(ChatMessage(len(st.session_state.messages) + 1, "user", prompt))
-        st.session_state.messages.append(assistant_reply(prompt, books))
+    with st.container():  # keeps the input under the messages instead of at the bottom of the page
+        prompt = st.chat_input("Ask about books, VIP, fines, your account, or anything else...")
+    if prompt:
+        with st.spinner("Thinking..."):
+            answer = assistant_reply(prompt)
+        st.session_state.messages += [ChatMessage(len(st.session_state.messages) + 1, "user", prompt), answer]
         st.rerun()
+    st.divider()
