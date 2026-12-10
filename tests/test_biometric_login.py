@@ -1,4 +1,5 @@
 import unittest
+import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -9,6 +10,7 @@ from services.auth_service import (
     revalidate_session,
 )
 from components import auth_components
+from services.voice_auth import load_voiceprint, save_voiceprint
 
 
 class FakeDatabase:
@@ -59,10 +61,9 @@ class BiometricLoginTest(unittest.TestCase):
         self.assertFalse(self.session["auth_verified"])
         self.assertIn("voice sign-in", self.session["auth_feedback"])
 
-        enrolled = dict(self.customer, voiceprint=[1.0] * 26)
-        self.db.upsert_user(enrolled)
         self.session.update(signin_account_id="U100", signin_password=self.password)
-        auth_components._submit_sign_in()
+        with patch.object(auth_components, "load_voiceprint", return_value=[1.0] * 26):
+            auth_components._submit_sign_in()
         self.assertFalse(self.session["auth_verified"])
         self.assertIn("voice sign-in", self.session["auth_feedback"])
 
@@ -73,18 +74,40 @@ class BiometricLoginTest(unittest.TestCase):
         self.assertEqual(self.session["user"].user_id, "M100")
 
     def test_voice_callback_establishes_revalidatable_biometric_session(self):
-        enrolled = dict(self.customer, voiceprint=[1.0] * 26)
-        self.db.upsert_user(enrolled)
         recording = SimpleNamespace(getvalue=lambda: b"demo wav")
         self.session.update(voice_signin_id="U100", voice_signin_sample=recording)
 
         with patch.object(auth_components, "voice_features", return_value=[1.0] * 26), \
+                patch.object(auth_components, "load_voiceprint", return_value=[1.0] * 26), \
                 patch.object(auth_components, "voice_matches", return_value=True):
             auth_components._submit_voice_sign_in()
 
         self.assertTrue(self.session["auth_verified"])
         self.assertEqual(self.session["auth_method"], "voice")
         self.assertTrue(revalidate_session(self.db, self.session))
+
+    def test_voice_enrollment_saves_template_separately_from_account_record(self):
+        recording = SimpleNamespace(getvalue=lambda: b"demo wav")
+        self.session.update(
+            voice_enroll_id="U100",
+            voice_enroll_password=self.password,
+            voice_enroll_sample=recording,
+        )
+        with patch.object(auth_components, "voice_features", return_value=[1.0] * 26), \
+                patch.object(auth_components, "save_voiceprint") as save_template:
+            auth_components._submit_voice_enrollment()
+
+        save_template.assert_called_once_with("U100", [1.0] * 26)
+        self.assertNotIn("voiceprint", self.db.accounts["U100"])
+
+    def test_voiceprint_storage_is_separate_and_round_trips(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = f"{directory}/voiceprints.txt"
+            save_voiceprint("u100", [0.25, 0.75], path=path)
+            self.assertEqual(load_voiceprint("U100", path=path), [0.25, 0.75])
+
+            save_voiceprint("U100", None, path=path)
+            self.assertIsNone(load_voiceprint("U100", path=path))
 
     def test_roles_requiring_biometrics_are_the_expected_roles(self):
         self.assertEqual(BIOMETRIC_ROLES, {"RC", "VP", "SU"})

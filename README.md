@@ -36,9 +36,13 @@ Use these demo-only credentials to try the customer and manager views:
 
 Passwords are stored in `data/users.txt` as salted PBKDF2-HMAC-SHA256 hashes. These shared credentials are for the local class prototype only.
 
+### Voice sign-in
+
+RC, VP, and SU accounts can enroll a voice sample under **First-time voice setup**, using their account password once. Record the phrase shown in the app, then use **Voice sign in** with the same phrase. The app stores only the derived feature vector in `data/voiceprints.txt`, which is ignored by Git and stays on the local computer; recordings are not saved. Managers continue to sign in with a password.
+
 ### Face sign-in
 
-Sign in with a password, open **Face sign-in setup** in the account menu and take a photo. After that, **Sign in with your face** works from the sign-in menu. The first use downloads two OpenCV models (about 39 MB) into `face_models/`. Face data stays in `data/faces.txt` on your computer and is never committed.
+Sign in with voice (or as a manager), open **Face sign-in setup** in the account menu and take a photo. After that, **Sign in with your face** works from the sign-in menu. The first use downloads two OpenCV models (about 39 MB) into `face_models/`. Face data stays in `data/faces.txt` on your computer and is never committed.
 
 ### Chat assistant
 

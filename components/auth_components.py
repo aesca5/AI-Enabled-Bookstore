@@ -13,7 +13,12 @@ from services.auth_service import (
     sign_out,
     take_auth_notice,
 )
-from services.voice_auth import voice_features, voice_matches
+from services.voice_auth import (
+    load_voiceprint,
+    save_voiceprint,
+    voice_features,
+    voice_matches,
+)
 
 
 def _submit_sign_in():
@@ -54,8 +59,7 @@ def _submit_voice_enrollment():
     elif sample is None:
         st.session_state["auth_feedback"] = "Please record a clear WAV sample lasting at least half a second."
     else:
-        account["voiceprint"] = sample
-        get_db().upsert_user(account)
+        save_voiceprint(account["userID"], sample)
         st.session_state["auth_feedback"] = "Voice sign-in is ready. You can now sign in with your account ID and voice."
 
 
@@ -70,9 +74,9 @@ def _submit_voice_sign_in():
         st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
     elif account.get("suspended", False):
         st.session_state["auth_feedback"] = SUSPENDED_ACCOUNT_MESSAGE
-    elif not account.get("voiceprint"):
+    elif not load_voiceprint(account["userID"]):
         st.session_state["auth_feedback"] = "Set up voice sign-in first using the account password."
-    elif features is None or not voice_matches(account["voiceprint"], features):
+    elif features is None or not voice_matches(load_voiceprint(account["userID"]), features):
         st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
     else:
         sign_in(st.session_state, account, auth_method="voice")

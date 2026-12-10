@@ -5,9 +5,45 @@ production biometric. It stores a feature vector rather than the recording.
 """
 
 import io
+import json
+import os
 import wave
 
 import numpy as np
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VOICEPRINTS_FILE = os.path.join(BASE_DIR, "data", "voiceprints.txt")
+
+
+def load_voiceprints(path=None):
+    """Read local-only voice templates, failing closed if the file is invalid."""
+    try:
+        with open(path or VOICEPRINTS_FILE, encoding="utf-8") as source:
+            records = json.load(source)
+        return records if isinstance(records, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def load_voiceprint(account_id, path=None):
+    """Return one account's local voice template, if it has been enrolled."""
+    return load_voiceprints(path).get(str(account_id or "").strip().upper())
+
+
+def save_voiceprint(account_id, vector, path=None):
+    """Store or remove a local voice template without changing tracked account data."""
+    account_key = str(account_id or "").strip().upper()
+    if not account_key:
+        raise ValueError("An account ID is required to save a voiceprint.")
+    target = path or VOICEPRINTS_FILE
+    records = load_voiceprints(target)
+    if vector is None:
+        records.pop(account_key, None)
+    else:
+        records[account_key] = [float(value) for value in vector]
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8") as destination:
+        json.dump(records, destination, indent=2)
 
 
 def voice_features(audio_bytes):
