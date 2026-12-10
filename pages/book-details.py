@@ -1,8 +1,12 @@
 
 import streamlit as st
 
-from models import UserSession
 from services.app_data import get_db, get_book
+from services.auth_service import (
+    initialize_auth_state,
+    revalidate_session,
+    take_auth_notice,
+)
 
 st.set_page_config(
     page_title="Book Details | Libjaras",
@@ -10,10 +14,14 @@ st.set_page_config(
     layout="wide"
 )
 
-st.session_state.setdefault("user", UserSession())
+initialize_auth_state(st.session_state)
 
 db = get_db()
+revalidate_session(db, st.session_state)
 user = st.session_state.user
+
+if notice := take_auth_notice(st.session_state):
+    st.warning(notice)
 
 # Retrieve selected book
 book_id = st.session_state.get("selected_book_id")
@@ -112,6 +120,10 @@ st.header("Write a Review")
 if not user.is_logged_in or not user.user_id:
 
     st.info("Please log in to submit a review.")
+
+elif user.user_rank not in ("RC", "VP"):
+
+    st.info("Only customer accounts can submit book reviews.")
 
 else:
 

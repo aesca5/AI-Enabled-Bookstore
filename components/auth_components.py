@@ -1,0 +1,82 @@
+"""Streamlit account controls for the bookstore demo."""
+
+import streamlit as st
+
+from services.app_data import get_db
+from services.auth_service import (
+    INVALID_CREDENTIALS_MESSAGE,
+    SUSPENDED_ACCOUNT_MESSAGE,
+    authenticate_account,
+    revalidate_session,
+    sign_in,
+    sign_out,
+    take_auth_notice,
+)
+
+
+def _submit_sign_in():
+    """Form callback: authenticate before the next script rerun."""
+    account_id = st.session_state.get("signin_account_id", "")
+    password = st.session_state.get("signin_password", "")
+    status, account = authenticate_account(get_db(), account_id, password)
+
+    # The callback runs before the rerun, so clearing the password widget here
+    # avoids retaining the submitted secret in session state.
+    st.session_state["signin_password"] = ""
+
+    if status == "authenticated":
+        sign_in(st.session_state, account)
+        st.session_state["signin_account_id"] = ""
+        st.session_state["auth_feedback"] = None
+    elif status == "suspended":
+        st.session_state["auth_feedback"] = SUSPENDED_ACCOUNT_MESSAGE
+    else:
+        st.session_state["auth_feedback"] = INVALID_CREDENTIALS_MESSAGE
+
+
+def render_auth_controls(db, slot):
+    """Render sign-in or current-account controls in a Streamlit column/slot."""
+    signed_in = revalidate_session(db, st.session_state)
+    notice = take_auth_notice(st.session_state)
+    if notice:
+        slot.warning(notice)
+
+    if signed_in:
+        name = st.session_state.get("auth_account_name") or st.session_state.user.user_id
+        label = f"👤 {name}"
+    else:
+        label = "Profile / Sign in"
+
+    with slot.popover(label):
+        if signed_in:
+            role = st.session_state.user.user_rank
+            st.write(f"Signed in as **{name}** ({role}).")
+            if st.button("Sign out", key="auth-sign-out", use_container_width=True):
+                sign_out(st.session_state, "You have been signed out.")
+                st.rerun()
+        else:
+            st.subheader("Sign in")
+            with st.form("bookstore-sign-in"):
+                st.text_input(
+                    "Account ID",
+                    key="signin_account_id",
+                    placeholder="e.g. U001",
+                )
+                st.text_input(
+                    "Password",
+                    type="password",
+                    key="signin_password",
+                )
+                st.form_submit_button(
+                    "Sign in",
+                    type="primary",
+                    use_container_width=True,
+                    on_click=_submit_sign_in,
+                )
+
+            feedback = st.session_state.get("auth_feedback")
+            if feedback:
+                if feedback == INVALID_CREDENTIALS_MESSAGE:
+                    st.error(feedback)
+                else:
+                    st.warning(feedback)

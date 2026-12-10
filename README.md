@@ -24,6 +24,18 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
+## Demo sign-in accounts
+
+Use these demo-only credentials to try the customer and manager views:
+
+| Account ID | Role | Password |
+| --- | --- | --- |
+| `U001` | VIP customer | `vp-demo-2026` |
+| `U002` | Manager | `manager-demo-2026` |
+| `U003` | Regular customer | `customer-demo-2026` |
+
+Passwords are stored in `data/users.txt` as salted PBKDF2-HMAC-SHA256 hashes. These shared credentials are for the local class prototype only.
+
 ## Run tests
 
 ```bash

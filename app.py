@@ -5,6 +5,8 @@ import streamlit as st
 from models import Book, ChatMessage, UserSession
 from services.app_data import get_db, get_books, get_book
 from services.cart_service import add_to_cart as cart_add_to_cart
+from services.auth_service import initialize_auth_state, revalidate_session
+from components.auth_components import render_auth_controls
 from components.cart_components import sidebar_cart
 
 st.set_page_config(page_title="Libjaras Bookstore", page_icon="📚", layout="wide", initial_sidebar_state="collapsed")
@@ -19,7 +21,7 @@ def init_state():
     st.session_state.setdefault("user", UserSession())
     st.session_state.setdefault("cart", {})
     st.session_state.setdefault("chat_open", False)
-    st.session_state.setdefault("messages", [ChatMessage(1, "ai", "Hello Jamis! How can I assist you with your book search today?")])
+    st.session_state.setdefault("messages", [ChatMessage(1, "ai", "Hello! How can I help you find a book today?")])
     st.session_state.setdefault("active_query", "")
     st.session_state.setdefault("visual_results", None)
     st.session_state.setdefault("selected_book_id", None)
@@ -121,6 +123,9 @@ def book_details_panel(book):
     if not st.session_state.user.is_logged_in:
         st.info("Please log in to submit a review.")
 
+    elif st.session_state.user.user_rank not in ("RC", "VP"):
+        st.info("Only customer accounts can submit book reviews.")
+
     else:
         with st.form(f"review-form-{book.book_id}"):
 
@@ -200,6 +205,8 @@ def chat_panel():
 
 
 init_state()
+initialize_auth_state(st.session_state)
+revalidate_session(db, st.session_state)
 
 sidebar_cart(BOOKS)
 
@@ -239,44 +246,7 @@ if nav[3].button("My Orders", use_container_width=True):
 if nav[4].button("AI Chat Assistant", use_container_width=True):
     st.session_state.chat_open = True
 
-#-----TEMPORARY USER-----#
-users = db.get_all_users()
-
-profiles = {
-    "Guest (VS)": None
-}
-
-for account in users:
-    label = (
-        f"{account['name']} "
-        f"({account['role']}) - {account['userID']}"
-    )
-    profiles[label] = account
-
-profile = nav[5].selectbox(
-    "Profile / Login",
-    list(profiles.keys()),
-    label_visibility="collapsed"
-)
-
-selected_account = profiles[profile]
-
-if selected_account is None:
-    st.session_state.user.user_id = None
-    st.session_state.user.user_rank = "VS"
-    st.session_state.user.is_logged_in = False
-
-elif selected_account.get("suspended", False):
-    st.session_state.user.user_id = None
-    st.session_state.user.user_rank = "VS"
-    st.session_state.user.is_logged_in = False
-    st.error("This account is suspended. Please contact the manager.")
-
-else:
-    st.session_state.user.user_id = selected_account["userID"]
-    st.session_state.user.user_rank = selected_account["role"]
-    st.session_state.user.is_logged_in = True
-#---end TMP USER---#
+render_auth_controls(db, nav[5])
 
 # Visual book search
 st.info("### AI-Powered Visual Search & Personalized Recommendations")
