@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -105,10 +106,20 @@ class StorageManager:
 
     # --- Review & Moderation Operations (UC-006, UC-013) ---
 
-    def _has_verified_purchase(self, user_id, book_id):
-        """Check whether the customer has completed an order containing this book."""
+    # A review with more than this many prohibited words is blocked.
+    MAX_PROHIBITED_WORDS = 3
+    # A customer with more than this many warnings is penalised:
+    # RC -> suspended, VP -> demoted to RC (warnings reset to 0).
+    MAX_WARNINGS = 2
 
-        orders = self.get_all_orders()
+    def _has_verified_purchase(self, user_id, book_id, orders=None):
+        """Check whether the customer has completed an order containing this book.
+
+        Pass `orders` to reuse an already-loaded order list.
+        """
+
+        if orders is None:
+            orders = self.get_all_orders()
 
         for order in orders:
             if (
@@ -123,61 +134,187 @@ class StorageManager:
 
         return False
 
-    def _validate_review(self, rating, text):
-        """Validate rating and moderate review text."""
+    def has_verified_purchase(self, user_id, book_id):
+        """Public wrapper used by the UI (verified buyers' reviews weigh more)."""
+        return self._has_verified_purchase(user_id, book_id)
+
+    def _load_prohibited_words(self):
+        """Return the prohibited-word list, or None if it cannot be read."""
+
+        try:
+            with open(self.prohibited_file, "r", encoding="utf-8") as f:
+                words = {line.strip().lower() for line in f if line.strip()}
+        except (OSError, UnicodeDecodeError):
+            return None
+
+        # Longest first so "bad word" is matched before "bad".
+        return sorted(words, key=len, reverse=True)
+
+    def _censor_text(self, text):
+        """Replace prohibited words with asterisks.
+
+        Returns (censored_text, number_of_prohibited_words_found), or None when
+        the word list cannot be read (the review must then not be published).
+        Latin words match whole words only, case-insensitively, so "spam" is
+        caught in 'Spam!' or '(spam)' but not in 'spammer'. Words in other
+        scripts (e.g. Chinese, written without spaces) match anywhere.
+        """
+
+        words = self._load_prohibited_words()
+
+        if words is None:
+            return None
+
+        count = 0
+
+        def censor(match):
+            nonlocal count
+            count += 1
+            return "*" * len(match.group(0))
+
+        for word in words:
+            pattern = re.escape(word)
+
+            if word.isascii():
+                pattern = (
+                    r"(?<![A-Za-z0-9_])" + pattern + r"(?![A-Za-z0-9_])"
+                )
+
+            text = re.sub(pattern, censor, text, flags=re.IGNORECASE)
+
+        return text, count
+
+    def _check_review(self, rating, text):
+        """Validate and moderate a review.
+
+        Returns (status, payload, count):
+          "invalid" - bad rating/text; payload is a message, no penalty
+          "error"   - moderation could not run; nothing is published, no penalty
+          "blocked" - too many prohibited words; payload is a message
+          "ok"      - payload is the text to publish (prohibited words starred)
+        """
 
         if (
             not isinstance(rating, (int, float))
             or isinstance(rating, bool)
             or not 1 <= rating <= 5
         ):
-            return False, "Rating must be between 1 and 5."
+            return "invalid", "Rating must be between 1 and 5.", 0
 
         if not isinstance(text, str):
-            return False, "Review must be text."
+            return "invalid", "Review must be text.", 0
 
         text = text.strip()
 
         if not text:
-            return False, "Review cannot be empty."
+            return "invalid", "Review cannot be empty.", 0
 
-        with open(self.prohibited_file, "r", encoding="utf-8") as f:
-            bad_words = [
-                word.strip().lower()
-                for word in f
-                if word.strip()
-            ]
+        moderated = self._censor_text(text)
 
-        words = text.split()
-        bad_count = 0
-        cleaned_words = []
+        if moderated is None:
+            return "error", (
+                "Your review could not be checked right now, so it has not "
+                "been published. Please try again later."
+            ), 0
 
-        for word in words:
-            stripped = word.strip(".,!?").lower()
+        censored, count = moderated
 
-            if stripped in bad_words:
-                bad_count += 1
-                cleaned_words.append("*" * len(word))
+        if count > self.MAX_PROHIBITED_WORDS:
+            return "blocked", (
+                f"Review blocked: it contains {count} prohibited words "
+                f"(the maximum allowed is {self.MAX_PROHIBITED_WORDS})."
+            ), count
+
+        return "ok", censored, count
+
+    def _apply_review_penalty(self, user_id):
+        """Give a customer one warning for a blocked review (UC-013 steps 7-8).
+
+        RC: suspended once warnings exceed MAX_WARNINGS.
+        VP: demoted to RC once warnings exceed MAX_WARNINGS, warnings reset to 0
+            (so a further MAX_WARNINGS + 1 warnings suspend them as an RC).
+        Returns {"warnings": int, "action": None | "suspended" | "demoted"}.
+        """
+
+        users = self._read_json(self.users_file)
+
+        user = next(
+            (u for u in users if str(u.get("userID")) == str(user_id)),
+            None
+        )
+
+        if user is None or user.get("role") not in ("RC", "VP"):
+            return {"warnings": 0, "action": None}
+
+        warnings = int(user.get("warnings", 0)) + 1
+        action = None
+
+        if warnings > self.MAX_WARNINGS:
+            if user["role"] == "VP":
+                user["role"] = "RC"
+                warnings = 0
+                action = "demoted"
             else:
-                cleaned_words.append(word)
+                user["suspended"] = True
+                action = "suspended"
 
-        if bad_count > 3:
-            return False, (
-                "Review blocked: exceeds maximum "
-                "of 3 prohibited words."
+        user["warnings"] = warnings
+        self._write_json(self.users_file, users)
+
+        return {"warnings": warnings, "action": action}
+
+    def _penalty_message(self, outcome):
+        limit = self.MAX_WARNINGS + 1
+
+        if outcome["action"] == "suspended":
+            return (
+                f"That was warning {limit} of {limit}, so your account has "
+                "been suspended. Please contact a manager."
             )
 
-        processed_text = " ".join(cleaned_words)
+        if outcome["action"] == "demoted":
+            return (
+                f"You have reached {limit} warnings, so your VIP status has "
+                "been removed and you are now a Regular Customer. Your "
+                "warnings have been reset to 0."
+            )
 
-        return True, processed_text
+        if outcome["warnings"]:
+            return (
+                f"You have received a warning ({outcome['warnings']} of "
+                f"{limit})."
+            )
+
+        return ""
+
+    def _screen_review(self, user_id, rating, text):
+        """Validate and moderate; penalise the author if the review is blocked.
+
+        Returns (True, text_to_publish, censored_word_count) or
+        (False, message, 0).
+        """
+
+        status, payload, count = self._check_review(rating, text)
+
+        if status == "ok":
+            return True, payload, count
+
+        if status == "blocked":
+            outcome = self._apply_review_penalty(user_id)
+            return False, f"{payload} {self._penalty_message(outcome)}".strip(), 0
+
+        return False, payload, 0
+
+    @staticmethod
+    def _censor_note(count):
+        if not count:
+            return ""
+
+        noun = "word was" if count == 1 else "words were"
+        return f" {count} prohibited {noun} replaced with asterisks."
 
     def submit_review(self, user_id, book_id, rating, text):
         """Submit one review per customer per book."""
-
-        valid, result = self._validate_review(rating, text)
-
-        if not valid:
-            return False, result
 
         books = self.get_all_books()
 
@@ -194,7 +331,8 @@ class StorageManager:
 
         reviews = self._read_json(self.reviews_file)
 
-        # Prevent duplicate reviews
+        # Prevent duplicate reviews (checked before moderation so a request
+        # that would be rejected anyway can never cost the customer a warning)
         existing = next(
             (
                 r for r in reviews
@@ -209,6 +347,11 @@ class StorageManager:
                 "You have already reviewed this book. "
                 "You can edit your existing review instead."
             )
+
+        valid, result, censored = self._screen_review(user_id, rating, text)
+
+        if not valid:
+            return False, result
 
         verified = self._has_verified_purchase(
             user_id, book_id
@@ -227,15 +370,17 @@ class StorageManager:
 
         self._recalculate_book_rating(book_id, reviews)
 
-        return True, "Review approved and published."
+        return True, (
+            "Review approved and published."
+            + self._censor_note(censored)
+        )
 
     def edit_review(self, user_id, book_id, rating, text):
-        """Edit an existing review without creating another record."""
+        """Edit an existing review without creating another record.
 
-        valid, result = self._validate_review(rating, text)
-
-        if not valid:
-            return False, result
+        A blocked edit leaves the existing review untouched (and still
+        counts as a warning for the author).
+        """
 
         reviews = self._read_json(self.reviews_file)
 
@@ -251,6 +396,11 @@ class StorageManager:
         if existing is None:
             return False, "No existing review was found."
 
+        valid, result, censored = self._screen_review(user_id, rating, text)
+
+        if not valid:
+            return False, result
+
         existing["rating"] = rating
         existing["text"] = result
         existing["timestamp"] = datetime.now().isoformat()
@@ -263,7 +413,10 @@ class StorageManager:
 
         self._recalculate_book_rating(book_id, reviews)
 
-        return True, "Your review has been updated."
+        return True, (
+            "Your review has been updated."
+            + self._censor_note(censored)
+        )
 
     def get_book_reviews(self, book_id):
         """Return reviews for a book with current purchase verification."""
@@ -276,12 +429,14 @@ class StorageManager:
         ]
 
         # Refresh verification status using completed order history
+        orders = self.get_all_orders()
         changed = False
 
         for review in book_reviews:
             verified = self._has_verified_purchase(
                 review["userID"],
-                book_id
+                book_id,
+                orders
             )
 
             if review.get("verifiedPurchase") != verified:
@@ -582,4 +737,4 @@ class StorageManager:
         if new_balance < 0:
             message += " Your account is now suspended."
 
-        return True, message, order  
+        return True, message, order

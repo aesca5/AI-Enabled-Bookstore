@@ -2,6 +2,11 @@ import streamlit as st
 
 from services.app_data import get_db, get_book
 from components.nav import init_page_state, render_header
+from components.review_components import (
+    render_rating_summary,
+    render_review_form,
+    render_review_list,
+)
 
 st.set_page_config(
     page_title="Book Details | Libjaras",
@@ -74,124 +79,12 @@ st.header("Customer Reviews")
 
 reviews = db.get_book_reviews(book.book_id)
 
-if not reviews:
-    st.info("This book has no reviews yet.")
-
-else:
-    for review in reversed(reviews):
-
-        with st.container(border=True):
-
-            review_col, badge_col = st.columns([3, 1])
-
-            with review_col:
-                st.write(f"⭐ {review['rating']}/5")
-                st.write(review["text"])
-
-                st.caption(
-                    f"Posted: {review['timestamp']}"
-                )
-
-            with badge_col:
-                if review.get("verifiedPurchase", False):
-                    st.success("✓ Verified Purchase")
-                else:
-                    st.caption("Customer Review")
+render_rating_summary(book, reviews)
+render_review_list(db, book, reviews, user.user_id)
 
 # Review submission and editing
 st.divider()
-st.header("Write a Review")
-
-if not user.is_logged_in or not user.user_id:
-
-    st.info("Please log in to submit a review.")
-
-elif user.user_rank not in ("RC", "VP"):
-
-    st.info("Only customer accounts can submit book reviews.")
-
-else:
-
-    existing_review = db.get_user_book_review(
-        user.user_id,
-        book.book_id
-    )
-
-    if existing_review:
-
-        st.info(
-            "You have already reviewed this book. "
-            "You can edit your existing review below."
-        )
-
-        if existing_review.get("verifiedPurchase", False):
-            st.success("Your purchase has been verified.")
-
-        form_title = "Edit Your Review"
-        button_label = "Update Review"
-
-        default_rating = int(existing_review["rating"])
-        default_text = existing_review["text"]
-
-    else:
-
-        form_title = "Write Your Review"
-        button_label = "Submit Review"
-
-        default_rating = 5
-        default_text = ""
-
-    st.subheader(form_title)
-
-    with st.form(
-        key=f"review-form-{book.book_id}"
-    ):
-
-        rating = st.slider(
-            "Your rating",
-            min_value=1,
-            max_value=5,
-            value=default_rating,
-            step=1
-        )
-
-        review_text = st.text_area(
-            "Your review",
-            value=default_text,
-            placeholder="Share your thoughts about this book..."
-        )
-
-        submitted = st.form_submit_button(
-            button_label,
-            use_container_width=True
-        )
-
-        if submitted:
-
-            if existing_review:
-
-                success, message = db.edit_review(
-                    user_id=user.user_id,
-                    book_id=book.book_id,
-                    rating=rating,
-                    text=review_text
-                )
-
-            else:
-
-                success, message = db.submit_review(
-                    user_id=user.user_id,
-                    book_id=book.book_id,
-                    rating=rating,
-                    text=review_text
-                )
-
-            if success:
-                st.success(message)
-                st.rerun()
-
-            else:
-                st.error(message)
+render_review_form(db, book, user)
 
 # Close page
 st.divider()
