@@ -2,17 +2,13 @@ import streamlit as st
 
 from models import UserSession
 from services.app_data import get_db
+from services.auth_service import revalidate_session
 
 st.set_page_config(page_title="Manager Portal | Libjaras", page_icon="🛠️", layout="wide")
 st.session_state.setdefault("user", UserSession())
 
-try:
-    from services.auth_service import revalidate_session
-    revalidate_session()
-except ImportError:
-    pass
-
 db = get_db()
+revalidate_session(db, st.session_state)
 user = st.session_state.user
 
 st.title("🛠️ Manager Administration Portal")
