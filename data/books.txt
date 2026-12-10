@@ -176,8 +176,8 @@
     "publisher": "Charles Scribner's Sons",
     "price": 11.99,
     "quantity": 20,
-    "rating": 0.0,
-    "review_count": 0,
+    "rating": 5.0,
+    "review_count": 1,
     "summary": "Nick Carraway becomes fascinated by his mysterious millionaire neighbor Jay Gatsby, whose extravagant lifestyle conceals an obsession with rekindling a lost romance.",
     "cover": "B014.jpg"
   },
@@ -236,7 +236,7 @@
   {
     "bookID": 19,
     "title": "Jane Eyre",
-    "author": "Charlotte Brontë",
+    "author": "Charlotte Bront\u00eb",
     "genre": "Romance",
     "publisher": "Smith, Elder & Co.",
     "price": 12.49,
@@ -249,8 +249,8 @@
   {
     "bookID": 20,
     "title": "The Prince",
-    "author": "Niccolò Machiavelli",
-    "genre": "Political Philosophy",
+    "author": "Niccol\u00f2 Machiavelli",
+    "genre": "Philosophy",
     "publisher": "Antonio Blado",
     "price": 13.99,
     "quantity": 11,
@@ -355,12 +355,12 @@
     "title": "The Count of Monte Cristo",
     "author": "Alexandre Dumas",
     "genre": "Adventure",
-    "publisher": "Pétion",
+    "publisher": "P\u00e9tion",
     "price": 17.99,
     "quantity": 12,
     "rating": 0.0,
     "review_count": 0,
-    "summary": "After being falsely imprisoned for years, Edmond Dantès escapes and discovers a hidden fortune, returning under a new identity to seek justice and revenge against those who betrayed him.",
+    "summary": "After being falsely imprisoned for years, Edmond Dant\u00e8s escapes and discovers a hidden fortune, returning under a new identity to seek justice and revenge against those who betrayed him.",
     "cover": "https://www.gutenberg.org/cache/epub/1184/pg1184.cover.medium.jpg"
   },
   {
@@ -431,7 +431,7 @@
   {
     "bookID": 34,
     "title": "Wuthering Heights",
-    "author": "Emily Brontë",
+    "author": "Emily Bront\u00eb",
     "genre": "Gothic Romance",
     "publisher": "Thomas Cautley Newby",
     "price": 12.99,
@@ -547,16 +547,16 @@
   },
   {
     "bookID": 43,
-    "title": "Great Expectations",
-    "author": "Charles Dickens",
-    "genre": "Coming-of-Age Fiction",
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "genre": "Gothic Fiction",
     "publisher": "Chapman & Hall",
     "price": 12.99,
     "quantity": 18,
     "rating": 0.0,
     "review_count": 0,
-    "summary": "Young Pip unexpectedly receives financial support from a mysterious benefactor, transforming his life and ambitions while revealing the importance of loyalty, love, and personal integrity.",
-    "cover": "https://www.gutenberg.org/cache/epub/1400/pg1400.cover.medium.jpg"
+    "summary": "When the vampire Count travels to England and begins preying on victims in Whitby, a small group led by Professor Abraham Van Helsing must hunt him down.",
+    "cover": "https://www.gutenberg.org/cache/epub/345/pg345.cover.medium.jpg"
   },
   {
     "bookID": 44,
@@ -581,7 +581,7 @@
     "quantity": 23,
     "rating": 0.0,
     "review_count": 0,
-    "summary": "A philosophical work following Zarathustra as he descends from solitude to share his teachings about morality, individuality, human potential, and the concept of the Übermensch.",
+    "summary": "A philosophical work following Zarathustra as he descends from solitude to share his teachings about morality, individuality, human potential, and the concept of the \u00dcbermensch.",
     "cover": "https://www.gutenberg.org/cache/epub/1998/pg1998.cover.medium.jpg"
   },
   {
@@ -835,7 +835,7 @@
     "bookID": 65,
     "title": "The Works of William Shakespeare [Cambridge Edition] [Vol. 3 of 9]",
     "author": "William Shakespeare",
-    "genre": "Drama and Literature",
+    "genre": "Drama",
     "publisher": "Macmillan and Co.",
     "price": 10.99,
     "quantity": 13,
@@ -859,7 +859,7 @@
   },
   {
     "bookID": 67,
-    "title": "The Works of Edgar Allan Poe — Volume 2",
+    "title": "The Works of Edgar Allan Poe \u2014 Volume 2",
     "author": "Edgar Allan Poe",
     "genre": "Gothic Fiction",
     "publisher": "Project Gutenberg",
@@ -872,9 +872,9 @@
   },
   {
     "bookID": 68,
-    "title": "Essays of Michel de Montaigne — Complete",
+    "title": "Essays of Michel de Montaigne \u2014 Complete",
     "author": "Michel de Montaigne",
-    "genre": "Philosophy and Essays",
+    "genre": "Philosophy",
     "publisher": "Project Gutenberg",
     "price": 10.99,
     "quantity": 14,
@@ -887,7 +887,7 @@
     "bookID": 69,
     "title": "A History of Inventions, Discoveries, and Origins, Volume 1",
     "author": "Johann Beckmann",
-    "genre": "History and Science",
+    "genre": "History",
     "publisher": "Project Gutenberg",
     "price": 10.99,
     "quantity": 12,
@@ -900,7 +900,7 @@
     "bookID": 70,
     "title": "The Tempest",
     "author": "William Shakespeare",
-    "genre": "Drama and Fantasy",
+    "genre": "Drama",
     "publisher": "Project Gutenberg",
     "price": 10.99,
     "quantity": 21,
