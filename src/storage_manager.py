@@ -19,6 +19,7 @@ class StorageManager:
         self.orders_file = os.path.join(self.data_dir, "orders.txt")
         self.prohibited_file = os.path.join(self.data_dir, "prohibited_words.txt")
         self.covers_dir = os.path.join(self.data_dir, "covers")
+        self.store_info_file = os.path.join(self.data_dir, "store_info.txt")
         self._init_files()
 
     def _init_files(self):

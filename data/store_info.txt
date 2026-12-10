@@ -1,0 +1,40 @@
+# One section per topic. "[MR]" after a title means only managers may read it.
+
+## About the store and team
+Libjaras is an AI-enabled bookstore made at the City College of New York (CCNY) for a Software Engineering course. The team is Jamis Bade, Steven Chen, Abigail Escamilla, Amir Jamil and Ron Vasserman.
+
+## Hours and location
+Libjaras is online only, so there is no physical store or address. It is open 24 hours a day, every day.
+
+## Becoming a VIP customer
+Registered customers become VIP after more than 3 purchases or after spending more than $200. The upgrade happens automatically at checkout. VIP membership gives a 10% discount on every purchase. There are no other discounts.
+
+## Paying, balance and fines
+Orders are paid from your account balance. No credit card is used and no real money changes hands. Sales tax is 8.75%. If an order costs more than your balance, a $1 fine is added.
+
+## Suspended accounts
+An account with a negative balance is suspended and cannot sign in. A registered customer is also suspended after 3 review warnings. A manager can reopen the account once money is deposited to make the balance positive.
+
+## Reviews and ratings
+Anyone can rate a book from 1 to 5 stars and write a comment. Reviews from customers who bought the book count double. You can edit your review later.
+
+## Prohibited words and warnings
+Prohibited words in a review are replaced with asterisks. A review with more than 3 prohibited words is blocked and its author gets a warning. At 3 warnings a registered customer is suspended and a VIP is demoted to registered customer.
+
+## Signing in with your face
+Sign in with your password first, then open Face sign-in setup in the account menu and take a photo. After that you can sign in with your face. After 3 failed attempts you need your password.
+
+## Searching by picture
+Upload a picture of a front cover on the home page to find the matching book. You can also search by keyword or browse by category, author, price and publication date.
+
+## Shipping, returns and refunds
+This is a class demo, so books are not shipped. Orders are final: there are no returns or refunds.
+
+## How recommendations work
+Recommendations come from the books you bought, searched for and viewed, compared by author and genre. Visitors see the most purchased and browsed books.
+
+## Order lists for managers [MR]
+Books with more than 3 ratings and an average above 4 go on the to-order list. Books with more than 3 ratings and an average below 2 go on the no-order list. See Store Reports.
+
+## Reopening accounts for managers [MR]
+Open Store Reports, choose Suspended Accounts, enter a deposit that makes the balance positive and reopen the account. This also clears the customer's warnings.

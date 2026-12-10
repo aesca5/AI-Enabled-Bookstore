@@ -59,6 +59,7 @@ BOOKS = get_books()
 init_page_state(db)
 sidebar_cart(BOOKS)
 render_header(db, "catalog")
+render_chat_panel(BOOKS)
 
 st.header("📖 Catalog")
 
@@ -106,5 +107,3 @@ if not display_books:
 else:
     st.caption(f"{len(display_books)} book(s) found")
     render_book_grid(display_books, "catalog")
-
-render_chat_panel(BOOKS)

@@ -8,6 +8,7 @@ from services.cart_service import add_to_cart as cart_add_to_cart
 from services.auth_service import initialize_auth_state, revalidate_session
 from components.auth_components import render_auth_controls
 from components.cart_components import sidebar_cart
+from components.chat_components import render_chat_panel
 from components.nav import manager_link
 
 st.set_page_config(page_title="Libjaras Bookstore", page_icon="📚", layout="wide", initial_sidebar_state="collapsed")
@@ -165,43 +166,6 @@ def book_details_panel(book):
         st.session_state.selected_book_id = None
         st.rerun()
 
-def assistant_reply(prompt: str) -> ChatMessage:
-    text = prompt.lower()
-    if "hyperion" in text and ("description" in text or "about" in text):
-        return ChatMessage(len(st.session_state.messages) + 1, "ai", BOOKS[1].summary, suggested_books=[2])
-    if any(word in text for word in ("sci-fi", "science fiction", "dune", "recommend")):
-        return ChatMessage(len(st.session_state.messages) + 1, "ai", "Based on your preferences, here are two top picks:", suggested_books=[1, 2])
-    return ChatMessage(len(st.session_state.messages) + 1, "ai", "I can recommend books by genre, author, mood, or similarity to a title you enjoy.")
-
-
-def chat_panel():
-    header, close = st.columns([8, 1])
-    header.header("AI Chat Assistant")
-    if close.button("✕", help="Close assistant"):
-        st.session_state.chat_open = False
-        st.rerun()
-    with st.container(height=430):
-        for message in st.session_state.messages:
-            with st.chat_message("assistant" if message.sender == "ai" else "user"):
-                st.write(message.text)
-                for book_id in message.suggested_books:
-                    book = next(book for book in BOOKS if book.book_id == book_id)
-                    st.markdown(f"**{book.title}** — {book.author}  \n⭐ {book.star_rating}/5 · ${book.price:.2f}")
-                    a, b = st.columns(2)
-                    if a.button(
-                        "View Book Page",
-                        key=f"chat-view-{message.message_id}-{book_id}"
-                    ):
-                        st.session_state.selected_book_id = book.book_id
-                        st.switch_page("pages/book-details.py")
-                    if b.button("Add to Cart", key=f"chat-cart-{message.message_id}-{book_id}"):
-                        add_to_cart(book)
-    if prompt := st.chat_input("Type your message or prompt here..."):
-        st.session_state.messages.append(ChatMessage(len(st.session_state.messages) + 1, "user", prompt))
-        st.session_state.messages.append(assistant_reply(prompt))
-        st.rerun()
-
-
 init_state()
 initialize_auth_state(st.session_state)
 revalidate_session(db, st.session_state)
@@ -248,6 +212,7 @@ if nav[4].button("AI Chat Assistant", use_container_width=True):
 
 render_auth_controls(db, nav[5])
 manager_link()
+render_chat_panel(BOOKS)
 
 # Visual book search
 st.info("### AI-Powered Visual Search & Personalized Recommendations")
@@ -407,7 +372,3 @@ else:
             with column:
                 book_card(book, "catalog")
 
- # AI Chat Assistant
-if st.session_state.chat_open:
-    st.divider()
-    chat_panel()

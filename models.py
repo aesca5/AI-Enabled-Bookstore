@@ -36,6 +36,7 @@ class ChatMessage:
     text: str
     timestamp: datetime = field(default_factory=datetime.now)
     suggested_books: list[int] = field(default_factory=list)
+    source: str = ""
 
 
 @dataclass
