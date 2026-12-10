@@ -239,10 +239,10 @@ if search_button.button("Search", use_container_width=True):
     st.rerun()
 
 nav = st.columns(6)
-for column, label in zip(nav[:3], ["Home", "Catalog", "Categories"]):
-    column.button(label, use_container_width=True)
-if nav[3].button("My Orders", use_container_width=True):
-    st.switch_page("pages/my-orders.py")
+nav[0].page_link("app.py", label="Home", icon="🏠", width="stretch")
+nav[1].page_link("pages/catalog.py", label="Catalog", icon="📖", width="stretch")
+nav[2].page_link("pages/categories.py", label="Categories", icon="🗂️", width="stretch")
+nav[3].page_link("pages/my-orders.py", label="My Orders", icon="📦", width="stretch")
 if nav[4].button("AI Chat Assistant", use_container_width=True):
     st.session_state.chat_open = True
 
@@ -356,7 +356,7 @@ elif price_range == "Over $15":
 
 # Sort results
 sort_functions = {
-    "Popularity": lambda b: -int(b.get("popularity", 0)),
+    "Popularity": lambda b: -int(b.get("review_count", 0)),
     "Rating": lambda b: -float(b.get("rating", 0)),
     "Price: Low to High": lambda b: float(b["price"]),
     "Price: High to Low": lambda b: -float(b["price"])

@@ -1,12 +1,7 @@
-
 import streamlit as st
 
 from services.app_data import get_db, get_book
-from services.auth_service import (
-    initialize_auth_state,
-    revalidate_session,
-    take_auth_notice,
-)
+from components.nav import init_page_state, render_header
 
 st.set_page_config(
     page_title="Book Details | Libjaras",
@@ -14,14 +9,10 @@ st.set_page_config(
     layout="wide"
 )
 
-initialize_auth_state(st.session_state)
-
 db = get_db()
-revalidate_session(db, st.session_state)
+init_page_state(db)
+render_header(db, "details")
 user = st.session_state.user
-
-if notice := take_auth_notice(st.session_state):
-    st.warning(notice)
 
 # Retrieve selected book
 book_id = st.session_state.get("selected_book_id")
@@ -37,12 +28,6 @@ book = get_book(book_id)
 if book is None:
     st.error("Book not found.")
     st.stop()
-
-# Navigation
-if st.button("← Back to Bookstore"):
-    st.switch_page("app.py")
-
-st.divider()
 
 # Book information
 st.title(f"📖 {book.title}")

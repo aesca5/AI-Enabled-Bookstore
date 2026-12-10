@@ -1,12 +1,7 @@
-
 import streamlit as st
 
 from services.app_data import get_db
-from services.auth_service import (
-    initialize_auth_state,
-    revalidate_session,
-    take_auth_notice,
-)
+from components.nav import init_page_state, render_header
 
 st.set_page_config(
     page_title="My Orders | Libjaras",
@@ -14,22 +9,12 @@ st.set_page_config(
     layout="wide"
 )
 
-initialize_auth_state(st.session_state)
-
 db = get_db()
-revalidate_session(db, st.session_state)
+init_page_state(db)
+render_header(db, "orders")
 user = st.session_state.user
 
-if notice := take_auth_notice(st.session_state):
-    st.warning(notice)
-
 st.title("📦 My Purchase History")
-
-st.page_link(
-    "app.py",
-    label="← Back to Bookstore",
-    icon="📚"
-)
 
 st.divider()
 
