@@ -1,8 +1,12 @@
 
 import streamlit as st
 
-from models import UserSession
 from services.app_data import get_db
+from services.auth_service import (
+    initialize_auth_state,
+    revalidate_session,
+    take_auth_notice,
+)
 
 st.set_page_config(
     page_title="Order Confirmation | Libjaras",
@@ -10,9 +14,13 @@ st.set_page_config(
     layout="wide"
 )
 
-st.session_state.setdefault("user", UserSession())
+initialize_auth_state(st.session_state)
 
 db = get_db()
+revalidate_session(db, st.session_state)
+
+if notice := take_auth_notice(st.session_state):
+    st.warning(notice)
 
 st.title("🎉 Order Confirmation")
 

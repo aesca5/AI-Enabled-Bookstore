@@ -6,7 +6,11 @@
     "balance": 100.0,
     "suspended": false,
     "totalSpent": 18.99,
-    "purchaseHistory": []
+    "purchaseHistory": [],
+    "passwordAlgorithm": "pbkdf2_sha256",
+    "passwordIterations": 600000,
+    "passwordSalt": "e927299a24569965a604886bf72da4e7",
+    "passwordHash": "0eb8ec0245ede97517550c9bdbfc9984f553e2fb0e77933f73acf79395b1d7b8"
   },
   {
     "userID": "U002",
@@ -15,7 +19,11 @@
     "balance": 0.0,
     "suspended": false,
     "totalSpent": 0.0,
-    "purchaseHistory": []
+    "purchaseHistory": [],
+    "passwordAlgorithm": "pbkdf2_sha256",
+    "passwordIterations": 600000,
+    "passwordSalt": "2c805e0047ac3656b9f12fab91b1422b",
+    "passwordHash": "0fd4d9b097749a84f77267e35d40088cdf27b5ef44dcb067b76c16b8083420a9"
   },
   {
     "userID": "U003",
@@ -26,6 +34,10 @@
     "totalSpent": 25.98,
     "purchaseHistory": [
       "ORD-0002"
-    ]
+    ],
+    "passwordAlgorithm": "pbkdf2_sha256",
+    "passwordIterations": 600000,
+    "passwordSalt": "309e49cdb019699f17ad5071c793a47d",
+    "passwordHash": "d546e8a7dfc9ed6cc0de60e15951d7cd33ca575c82e127ea929790535655dc30"
   }
 ]
