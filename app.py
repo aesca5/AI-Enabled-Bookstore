@@ -1,12 +1,10 @@
-import os
-import sys
 import streamlit as st
 
-from models import Book, ChatMessage, UserSession
+from models import ChatMessage, UserSession
 from services.app_data import get_db, get_books, get_book
-from services.cart_service import add_to_cart as cart_add_to_cart
 from services.auth_service import initialize_auth_state, revalidate_session
 from components.auth_components import render_auth_controls
+from components.book_components import book_card
 from components.cart_components import sidebar_cart
 from components.chat_components import render_chat_panel
 from components.nav import manager_link
@@ -26,145 +24,6 @@ def init_state():
     st.session_state.setdefault("selected_book_id", None)
     st.session_state.setdefault("current_page", "catalog")
 
-
-def add_to_cart(book: Book):
-    success, message = cart_add_to_cart(book)
-    if success:
-        st.toast(message)
-        st.rerun()
-    else:
-        st.warning(message)
-
-
-def book_card(book: Book, prefix: str):
-    st.image(book.cover_image, use_container_width=True)
-    st.subheader(book.title)
-    st.caption(book.author)
-    st.write(f"⭐ {book.star_rating}/5 · **${book.price:.2f}**")
-    #view details vs buy now button
-    left, right = st.columns(2)
-    
-    if left.button(
-        "View Details",
-        key=f"details-{prefix}-{book.book_id}",
-        use_container_width=True
-    ):
-        st.session_state.selected_book_id = book.book_id
-        st.switch_page("pages/book-details.py")
-
-    if right.button(
-        "Buy Now",
-        key=f"buy-{prefix}-{book.book_id}",
-        use_container_width=True
-    ):
-        add_to_cart(book)
-
-
-def book_details_panel(book):
-
-    st.divider()
-
-    st.header(f"📖 {book.title}")
-
-    left, right = st.columns([1, 2])
-
-    with left:
-        if book.cover_image:
-            st.image(book.cover_image, use_container_width=True)
-        else:
-            st.info("Book cover unavailable")
-
-    with right:
-        st.subheader(book.title)
-        st.write(f"**Author:** {book.author}")
-        st.write(f"**Publisher:** {book.publisher}")
-        st.write(f"**Genre:** {book.genre}")
-        st.write(f"**Price:** ${book.price:.2f}")
-        st.write(f"**Available copies:** {book.availability}")
-
-        st.write(
-            f"⭐ {book.star_rating:.1f}/5 "
-            f"({book.review_count} reviews)"
-        )
-
-        st.write("### Description")
-        st.write(book.summary)
-
-        if st.button("Add to Cart", key=f"details-cart-{book.book_id}"):
-            add_to_cart(book)
-
-    st.divider()
-
-    st.subheader("Customer Reviews")
-
-    reviews = db.get_book_reviews(book.book_id)
-
-    if not reviews:
-        st.info("This book has no reviews yet.")
-    else:
-        for review in reversed(reviews):
-
-            with st.container(border=True):
-                st.write(
-                    f"⭐ {review['rating']}/5"
-                )
-
-                st.write(review["text"])
-
-                st.caption(
-                    f"Posted: {review['timestamp']}"
-                )
-
-    st.divider()
-
-    st.subheader("Write a Review")
-
-    if not st.session_state.user.is_logged_in:
-        st.info("Please log in to submit a review.")
-
-    elif st.session_state.user.user_rank not in ("RC", "VP"):
-        st.info("Only customer accounts can submit book reviews.")
-
-    else:
-        with st.form(f"review-form-{book.book_id}"):
-
-            rating = st.slider(
-                "Your rating",
-                min_value=1,
-                max_value=5,
-                value=5,
-                step=1
-            )
-
-            review_text = st.text_area(
-                "Your review",
-                placeholder="Share your thoughts about this book..."
-            )
-
-            submitted = st.form_submit_button("Submit Review")
-
-            if submitted:
-
-                success, message = db.submit_review(
-                    user_id=st.session_state.user.user_id or "demo-user",
-                    book_id=book.book_id,
-                    rating=rating,
-                    text=review_text
-                )
-
-                if success:
-                    st.success(message)
-
-                    st.session_state.selected_book_id = book.book_id
-
-                    st.rerun()
-
-                else:
-                    st.error(message)
-
-    if st.button("Close Book Details", key=f"close-details-{book.book_id}"):
-        st.session_state.selected_book_id = None
-        st.rerun()
 
 init_state()
 initialize_auth_state(st.session_state)

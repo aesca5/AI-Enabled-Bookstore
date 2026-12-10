@@ -38,8 +38,9 @@ def render_chat_panel(books):
                     book = next((b for b in books if b.book_id == book_id), None)
                     if book is None:
                         continue
+                    stars = f"⭐ {book.star_rating:.1f}/5" if book.review_count else "No reviews yet"
                     st.markdown(
-                        f"**{book.title}** — {book.author}  \n⭐ {book.star_rating}/5 · ${book.price:.2f}"
+                        f"**{book.title}** — {book.author}  \n{stars} · \\${book.price:.2f}"
                     )
                     a, b = st.columns(2)
                     if a.button("View Book Page", key=f"chat-view-{message.message_id}-{book_id}"):

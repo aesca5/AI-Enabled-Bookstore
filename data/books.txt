@@ -52,7 +52,7 @@
     "rating": 4.75,
     "review_count": 4,
     "summary": "Bilbo Baggins joins a company of dwarves on an unexpected adventure.",
-    "cover": "https://placehold.co/240x340/47624f/white?text=The+Hobbit",
+    "cover": "B004.png",
     "year": 1937
   },
   {
@@ -66,7 +66,7 @@
     "rating": 1.5,
     "review_count": 4,
     "summary": "A therapist searches for the truth behind a famous painter's silence.",
-    "cover": "https://placehold.co/240x340/5b6470/white?text=The+Silent+Patient",
+    "cover": "B005.png",
     "year": 2019
   },
   {
@@ -80,7 +80,7 @@
     "rating": 0.0,
     "review_count": 0,
     "summary": "A memoir about education, family, and forging an independent life.",
-    "cover": "https://placehold.co/240x340/8b7355/white?text=Educated",
+    "cover": "B006.png",
     "year": 2018
   },
   {
