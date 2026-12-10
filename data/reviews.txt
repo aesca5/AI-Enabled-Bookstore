@@ -4,6 +4,7 @@
     "bookID": 3,
     "rating": 5,
     "text": "Amazing world-building, zero **** here!",
-    "timestamp": "2026-11-24T20:32:47.916712"
+    "timestamp": "2026-11-24T20:32:47.916712",
+    "verifiedPurchase": false
   }
 ]
