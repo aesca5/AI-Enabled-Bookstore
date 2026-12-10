@@ -4,9 +4,9 @@ from storage_manager import StorageManager
 def seed_initial_data(db):
     # Add sample books to the catalog if no books exist.
     if not db.get_all_books():
-        db.add_book("B001", "Dune", "Frank Herbert", "Sci-Fi", "Chilton Books", 19.99, 12, "Desert planet political epic.", "B001.png")
-        db.add_book("B002", "Foundation", "Isaac Asimov", "Sci-Fi", "Gnome Press", 12.99, 8, "Galactic empire psychohistory.", "B002.png")
-        db.add_book("B003", "Hyperion", "Dan Simmons", "Sci-Fi", "Doubleday", 15.99, 5, "Seven pilgrims travel to the Shrike.", "B003.png")
+        db.add_book(1, "Dune", "Frank Herbert", "Sci-Fi", "Chilton Books", 19.99, 12, "Desert planet political epic.", "B001.png")
+        db.add_book(2, "Foundation", "Isaac Asimov", "Sci-Fi", "Gnome Press", 12.99, 8, "Galactic empire psychohistory.", "B002.png")
+        db.add_book(3, "Hyperion", "Dan Simmons", "Sci-Fi", "Doubleday", 15.99, 5, "Seven pilgrims travel to the Shrike.", "B003.png")
 
     # Create the VIP customer account if it does not already exist.
     if not db.get_user("U001"):
@@ -57,7 +57,7 @@ def run_interactive_cli():
                     print(f"[{b['bookID']}] {b['title']} by {b['author']} | ${b['price']:.2f} | Stock: {b['quantity']}")
 
         elif choice == "3":
-            book_id = input("New Book ID (e.g., B004): ").strip()
+            book_id = db.next_book_id()
             title = input("Title: ").strip()
             author = input("Author: ").strip()
             genre = input("Genre: ").strip()
@@ -73,7 +73,7 @@ def run_interactive_cli():
             print(f"Result: {msg}")
 
         elif choice == "4":
-            book_id = input("Enter Book ID to purchase (e.g., B001): ").strip()
+            book_id = input("Enter Book ID to purchase (e.g., 1): ").strip()
             try:
                 qty = int(input("Quantity to purchase: ").strip())
                 if qty <= 0:
@@ -87,7 +87,7 @@ def run_interactive_cli():
 
         elif choice == "5":
             user_id = input("Your User ID (e.g., U001): ").strip()
-            book_id = input("Book ID to review (e.g., B003): ").strip()
+            book_id = input("Book ID to review (e.g., 3): ").strip()
             try:
                 rating = int(input("Star Rating (1-5): ").strip())
                 if rating < 1 or rating > 5:

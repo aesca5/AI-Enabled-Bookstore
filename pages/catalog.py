@@ -20,6 +20,13 @@ PRICE_RANGES = {
     "Over $15": lambda p: p > 15,
 }
 
+YEAR_RANGES = {
+    "All": lambda y: True,
+    "Before 1900": lambda y: y and y < 1900,
+    "1900–1999": lambda y: y and 1900 <= y < 2000,
+    "2000 and later": lambda y: y and y >= 2000,
+}
+
 # None = keep the order returned by search (keyword relevance).
 SORT_KEYS = {
     "Relevance": None,
@@ -36,6 +43,7 @@ def reset_all():
     st.session_state.catalog_genre = "All"
     st.session_state.catalog_author = "All"
     st.session_state.catalog_price = "All"
+    st.session_state.catalog_year = "All"
     st.session_state.catalog_sort = "Popularity"
 
 
@@ -66,14 +74,16 @@ sort_options = [s for s in SORT_KEYS if query or s != "Relevance"]
 ensure_valid("catalog_genre", genre_options)
 ensure_valid("catalog_author", author_options)
 ensure_valid("catalog_price", price_options)
+ensure_valid("catalog_year", list(YEAR_RANGES))
 ensure_valid("catalog_sort", sort_options)
 
-filters = st.columns([2, 2, 2, 2, 1], vertical_alignment="bottom")
+filters = st.columns([2, 2, 2, 2, 2, 1], vertical_alignment="bottom")
 genre = filters[0].selectbox("Genre", genre_options, key="catalog_genre")
 author = filters[1].selectbox("Author", author_options, key="catalog_author")
 price_range = filters[2].selectbox("Price Range", price_options, key="catalog_price")
-sort_by = filters[3].selectbox("Sort", sort_options, key="catalog_sort")
-filters[4].button("Reset", on_click=reset_all, width="stretch", help="Clear the search and all filters")
+year_range = filters[3].selectbox("Published", list(YEAR_RANGES), key="catalog_year")
+sort_by = filters[4].selectbox("Sort", sort_options, key="catalog_sort")
+filters[5].button("Reset", on_click=reset_all, width="stretch", help="Clear the search and all filters")
 
 records = db.search_books(
     keyword=query,
@@ -82,7 +92,8 @@ records = db.search_books(
 )
 
 in_range = PRICE_RANGES[price_range]
-records = [r for r in records if in_range(float(r.get("price", 0)))]
+in_years = YEAR_RANGES[year_range]
+records = [r for r in records if in_range(float(r.get("price", 0))) and in_years(r.get("year"))]
 
 if SORT_KEYS[sort_by]:
     records.sort(key=SORT_KEYS[sort_by])

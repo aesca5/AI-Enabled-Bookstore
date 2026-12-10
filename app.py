@@ -8,14 +8,12 @@ from services.cart_service import add_to_cart as cart_add_to_cart
 from services.auth_service import initialize_auth_state, revalidate_session
 from components.auth_components import render_auth_controls
 from components.cart_components import sidebar_cart
+from components.nav import manager_link
 
 st.set_page_config(page_title="Libjaras Bookstore", page_icon="📚", layout="wide", initial_sidebar_state="collapsed")
 
 db = get_db()
 BOOKS = get_books()
-
-print(type(db))
-print(hasattr(db, "get_book_reviews"))
 
 def init_state():
     st.session_state.setdefault("user", UserSession())
@@ -217,6 +215,8 @@ def update_search():
 
     if query:
         st.session_state.user.search_history.append(query)
+        if st.session_state.user.user_id:
+            db.record_search(st.session_state.user.user_id, query)
 
     #clear previous visual search results
     st.session_state.visual_results = None
@@ -247,6 +247,7 @@ if nav[4].button("AI Chat Assistant", use_container_width=True):
     st.session_state.chat_open = True
 
 render_auth_controls(db, nav[5])
+manager_link()
 
 # Visual book search
 st.info("### AI-Powered Visual Search & Personalized Recommendations")
@@ -277,14 +278,23 @@ if upload:
             )
 
     except ValueError as error:
+        st.session_state.visual_results = None
         st.error(str(error))
+else:
+    st.session_state.visual_results = None
 
 #AI recommendation
 if not st.session_state.active_query and st.session_state.visual_results is None:
-    st.header("AI Recommended for You")
-    for column, book in zip(st.columns(3), BOOKS[:3]):
+    user = st.session_state.user
+    personal = user.user_rank in ("RC", "VP")
+    st.header("AI Recommended for You" if personal else "Most Popular Books")
+    picks = db.get_recommendations(user.user_id)
+    if not picks:
+        st.info("No books are in stock right now.")
+    for column, (record, reason) in zip(st.columns(3), picks):
         with column:
-            book_card(book, "recommended")
+            st.caption(f"✨ {reason}")
+            book_card(get_book(int(record["bookID"])), "recommended")
 
 # Catalog filters
 st.header("Catalog Browse")

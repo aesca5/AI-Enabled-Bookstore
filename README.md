@@ -36,6 +36,14 @@ Use these demo-only credentials to try the customer and manager views:
 
 Passwords are stored in `data/users.txt` as salted PBKDF2-HMAC-SHA256 hashes. These shared credentials are for the local class prototype only.
 
+### Face sign-in
+
+Sign in with a password, open **Face sign-in setup** in the account menu and take a photo. After that, **Sign in with your face** works from the sign-in menu. The first use downloads two OpenCV models (about 39 MB) into `face_models/`. Face data stays in `data/faces.txt` on your computer and is never committed.
+
+### Reset the demo
+
+Purchases, reviews and views are saved to `data/`. Run `git checkout -- data` to restore the demo data.
+
 ## Run tests
 
 ```bash

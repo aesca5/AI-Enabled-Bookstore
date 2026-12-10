@@ -4,6 +4,7 @@ import re
 from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 
+from recommend import recommend
 from search import filter_books, image_matches
 
 class StorageManager:
@@ -55,8 +56,10 @@ class StorageManager:
         # Closest cover first; keywords and filters only narrow the matches.
         return filter_books(image_matches(image, books, self.covers_dir), keyword, genre, author, rank=False)
 
-    def add_book(self, book_id, title, author, genre, publisher, price, quantity, summary="", cover=""):
+    def add_book(self, book_id, title, author, genre, publisher, price, quantity, summary="", cover="", year=None):
         books = self.get_all_books()
+        if any(str(b["bookID"]) == str(book_id) for b in books):
+            return False, f"Book ID {book_id} is already in use."
         if any(b["title"].lower() == title.lower() and b["author"].lower() == author.lower() for b in books):
             return False, "Duplicate book already exists in catalog."
         books.append({
@@ -70,21 +73,105 @@ class StorageManager:
             "rating": 0.0,
             "review_count": 0,
             "summary": summary,
-            "cover": cover
+            "cover": cover,
+            "year": year
         })
         self._write_json(self.books_file, books)
         return True, "Book successfully added."
 
+    def next_book_id(self):
+        return max((int(b["bookID"]) for b in self.get_all_books()), default=0) + 1
+
     def update_inventory(self, book_id, delta):
         books = self.get_all_books()
         for b in books:
-            if b["bookID"] == book_id:
+            if str(b["bookID"]) == str(book_id):
                 if b["quantity"] + delta < 0:
                     return False, "Insufficient inventory."
                 b["quantity"] += delta
                 self._write_json(self.books_file, books)
                 return True, f"Inventory updated to {b['quantity']}."
         return False, "Book not found."
+
+    # --- Recommendations (UC-008) ---
+    MAX_HISTORY = 50
+
+    def get_recommendations(self, user_id=None, limit=3):
+        """(book, reason) pairs: personal for customers, most popular for everyone else."""
+        user = self.get_user(user_id) if user_id else None
+        if user and user.get("role") not in ("RC", "VP"):
+            user = None
+        return recommend(self.get_all_books(), self.get_all_orders(), user, limit)
+
+    def _add_history(self, user_id, field, value):
+        user = self.get_user(user_id)
+        if user is None:
+            return
+        history = [v for v in user.get(field, []) if v != value] + [value]
+        user[field] = history[-self.MAX_HISTORY:]
+        self.upsert_user(user)
+
+    def record_search(self, user_id, query):
+        query = " ".join(query.lower().split())
+        if query:
+            self._add_history(user_id, "searchHistory", query)
+
+    def record_view(self, book_id, user_id=None):
+        books = self.get_all_books()
+        for b in books:
+            if str(b["bookID"]) == str(book_id):
+                b["views"] = b.get("views", 0) + 1
+                self._write_json(self.books_file, books)
+                if user_id:
+                    self._add_history(user_id, "viewHistory", b["bookID"])
+                return
+
+    # --- Manager Tools (UC-012, UC-013, UC-014) ---
+    MIN_RATINGS_FOR_ORDER = 3  # a book needs more than this many ratings
+
+    def get_order_lists(self):
+        """(to_order, no_order): more than 3 ratings averaging above 4 / below 2."""
+        rated = [b for b in self.get_all_books() if b.get("review_count", 0) > self.MIN_RATINGS_FOR_ORDER]
+        return [b for b in rated if b["rating"] > 4], [b for b in rated if b["rating"] < 2]
+
+    def get_finance_summary(self):
+        orders = self.get_all_orders()
+
+        def total(field):
+            return round(sum(o.get(field, 0) for o in orders), 2)
+
+        return {
+            "orders": len(orders),
+            "books_sold": sum(i["quantity"] for o in orders for i in o["items"]),
+            "sales": total("subtotal"),
+            "discounts": total("discount"),
+            "tax": total("tax"),
+            "fines": total("fine"),
+            "charged": total("total"),
+        }
+
+    def get_prohibited_words(self):
+        return sorted(self._load_prohibited_words() or [])
+
+    def set_prohibited_words(self, words):
+        cleaned = sorted({" ".join(w.lower().split()) for w in words} - {""})
+        with open(self.prohibited_file, "w", encoding="utf-8") as f:
+            f.write("".join(f"{w}\n" for w in cleaned))
+        return cleaned
+
+    def reopen_account(self, user_id, deposit):
+        """Add money and lift a suspension; the balance must end up positive."""
+        user = self.get_user(user_id)
+        if user is None:
+            return False, "Customer account not found."
+        if not user.get("suspended", False):
+            return False, "This account is not suspended."
+        balance = round(user.get("balance", 0) + deposit, 2)
+        if deposit < 0 or balance <= 0:
+            return False, f"Deposit more than ${max(0, -user.get('balance', 0)):.2f} to reopen this account."
+        user.update(balance=balance, suspended=False, warnings=0)
+        self.upsert_user(user)
+        return True, f"{user['name']}'s account is open again with a balance of ${balance:.2f}."
 
     # --- User & VIP Operations (UC-004, UC-010, UC-014) ---
     def get_user(self, user_id):
@@ -252,6 +339,11 @@ class StorageManager:
         if warnings > self.MAX_WARNINGS:
             if user["role"] == "VP":
                 user["role"] = "RC"
+                # Earlier purchases no longer count toward the next promotion.
+                user["vipBaseline"] = {
+                    "orders": len(self.get_user_orders(user_id)),
+                    "spent": user.get("totalSpent", 0),
+                }
                 warnings = 0
                 action = "demoted"
             else:
@@ -508,25 +600,8 @@ class StorageManager:
         return self._read_json(self.orders_file)
 
     def get_user_orders(self, user_id):
-        user = self.get_user(user_id)
-
-        if user is None:
-            return []
-
-        orders = self.get_all_orders()
-
-        purchase_history = user.get("purchaseHistory", [])
-
-        # Use the customer's saved order references
-        if purchase_history:
-            return [
-                order for order in orders
-                if order["orderID"] in purchase_history
-            ]
-
-        # Backward compatibility for older order records
         return [
-            order for order in orders
+            order for order in self.get_all_orders()
             if order["userID"] == user_id
         ]
 
@@ -553,6 +628,7 @@ class StorageManager:
         TAX_RATE = Decimal("0.0875")
         VIP_DISCOUNT_RATE = Decimal("0.10")
         VIP_SPENDING_THRESHOLD = Decimal("200.00")
+        VIP_ORDER_THRESHOLD = 3
 
         def money(value):
             return Decimal(str(value)).quantize(
@@ -651,19 +727,17 @@ class StorageManager:
         taxable_amount = subtotal - discount
         tax = money(taxable_amount * TAX_RATE)
 
-        # Preserve existing insufficient-balance fine rule
+        # Fine customers whose order costs more than their balance
         balance = money(user.get("balance", 0))
+        charge = money(subtotal - discount + tax)
 
         fine = (
             Decimal("1.00")
-            if subtotal > balance
+            if charge > balance
             else Decimal("0.00")
         )
 
-        # Calculate final amount
-        total = money(
-            subtotal - discount + tax + fine
-        )
+        total = money(charge + fine)
 
         new_balance = money(balance - total)
 
@@ -677,12 +751,15 @@ class StorageManager:
         # Preserve purchase history
         user.setdefault("purchaseHistory", [])
 
-        # Promote regular customers after spending over $200
+        # Promote regular customers after more than 3 orders or $200 spent
         promoted = False
+        baseline = user.get("vipBaseline", {"orders": 0, "spent": 0})
+        order_count = len(self.get_user_orders(user_id)) + 1 - baseline["orders"]
+        counted_spending = new_spending - money(baseline["spent"])
 
-        if (
-            user.get("role") == "RC"
-            and new_spending > VIP_SPENDING_THRESHOLD
+        if user.get("role") == "RC" and (
+            order_count > VIP_ORDER_THRESHOLD
+            or counted_spending > VIP_SPENDING_THRESHOLD
         ):
             user["role"] = "VP"
             promoted = True

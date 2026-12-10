@@ -34,6 +34,12 @@ if book is None:
     st.error("Book not found.")
     st.stop()
 
+# Count one view per visit, not one per rerun
+if st.session_state.get("last_viewed_book") != (user.user_id, book_id):
+    st.session_state["last_viewed_book"] = (user.user_id, book_id)
+    if user.user_rank != "MR":
+        db.record_view(book_id, user.user_id)
+
 # Book information
 st.title(f"📖 {book.title}")
 
@@ -50,6 +56,8 @@ with right:
     st.write(f"**Author:** {book.author}")
     st.write(f"**Publisher:** {book.publisher}")
     st.write(f"**Genre:** {book.genre}")
+    if book.year:
+        st.write(f"**Published:** {book.year if book.year > 0 else f'{-book.year} BC'}")
     st.write(f"**Price:** ${book.price:.2f}")
     st.write(f"**Available copies:** {book.availability}")
 
