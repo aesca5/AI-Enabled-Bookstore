@@ -1,16 +1,17 @@
-"""Manager page: order lists, finances, prohibited words, suspended accounts."""
+"""Manager page: books, customers, order lists, finances, prohibited words, suspended accounts."""
 import streamlit as st
 
+from components.manager_components import book_manager, customer_manager
 from components.nav import init_page_state, render_header
 from services.app_data import get_db
 
-st.set_page_config(page_title="Store Reports | Libjaras", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Manage Store | Libjaras", page_icon="📊", layout="wide")
 
 db = get_db()
 init_page_state(db)
 render_header(db, "reports")
 
-st.title("📊 Store Reports & Moderation")
+st.title("📊 Manage Store")
 
 if st.session_state.user.user_rank != "MR":
     st.error("You do not have permission to access this page.")
@@ -25,9 +26,16 @@ def done(message):
     st.rerun()
 
 
-orders_tab, finance_tab, words_tab, accounts_tab = st.tabs(
-    ["Order Lists", "Finances", "Prohibited Words", "Suspended Accounts"]
+books_tab, customers_tab, orders_tab, finance_tab, words_tab, accounts_tab = st.tabs(
+    ["Books", "Customers", "Order Lists", "Finances", "Prohibited Words", "Suspended Accounts"]
 )
+actor_id = st.session_state.user.user_id
+
+with books_tab:
+    book_manager(db, actor_id, done)
+
+with customers_tab:
+    customer_manager(db, actor_id, done)
 
 with orders_tab:
     st.caption(

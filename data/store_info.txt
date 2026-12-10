@@ -34,7 +34,10 @@ This is a class demo, so books are not shipped. Orders are final: there are no r
 Recommendations come from the books you bought, searched for and viewed, compared by author and genre. Visitors see the most purchased and browsed books.
 
 ## Order lists for managers [MR]
-Books with more than 3 ratings and an average above 4 go on the to-order list. Books with more than 3 ratings and an average below 2 go on the no-order list. See Store Reports.
+Books with more than 3 ratings and an average above 4 go on the to-order list. Books with more than 3 ratings and an average below 2 go on the no-order list. See Manage Store.
 
 ## Reopening accounts for managers [MR]
-Open Store Reports, choose Suspended Accounts, enter a deposit that makes the balance positive and reopen the account. This also clears the customer's warnings.
+Open Manage Store, choose Suspended Accounts, enter a deposit that makes the balance positive and reopen the account. This also clears the customer's warnings.
+
+## Adding and changing books for managers [MR]
+Open Manage Store and choose Books. You can add a book with its cover picture, change its details or stock, or remove it.

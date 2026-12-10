@@ -81,7 +81,11 @@ class StorageManager:
         return True, "Book successfully added."
 
     def next_book_id(self):
-        return max((int(b["bookID"]) for b in self.get_all_books()), default=0) + 1
+        """Never reuse an ID that an old order or review still points to."""
+        used = [b["bookID"] for b in self.get_all_books()]
+        used += [r["bookID"] for r in self._read_json(self.reviews_file)]
+        used += [i["bookID"] for o in self.get_all_orders() for i in o["items"]]
+        return max(map(int, used), default=0) + 1
 
     def update_inventory(self, book_id, delta):
         books = self.get_all_books()

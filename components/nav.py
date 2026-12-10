@@ -12,7 +12,7 @@ CATALOG_PAGE = "pages/catalog.py"
 def manager_link():
     """Extra navigation row that only managers see."""
     if st.session_state.user.user_rank == "MR":
-        st.page_link("pages/store-reports.py", label="Store Reports & Moderation", icon="📊")
+        st.page_link("pages/store-reports.py", label="Manage Store", icon="📊")
 
 
 def init_page_state(db):
