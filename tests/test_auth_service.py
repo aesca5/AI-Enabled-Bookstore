@@ -105,7 +105,7 @@ class AuthenticationTest(unittest.TestCase):
         initialize_auth_state(session)
         status, account = authenticate_account(db, "U100", self.password)
         self.assertEqual(status, "authenticated")
-        sign_in(session, account)
+        sign_in(session, account, auth_method="voice")
 
         db.accounts["U100"]["role"] = "VP"
         self.assertTrue(revalidate_session(db, session))
@@ -121,6 +121,34 @@ class AuthenticationTest(unittest.TestCase):
         self.assertEqual(len(session["messages"]), 1)
         self.assertNotIn("completed_order", session)
         self.assertIn("suspended", session["auth_notice"].lower())
+
+    def test_biometric_account_requires_face_or_voice_session_method(self):
+        db = FakeDatabase([self.account])
+
+        password_session = {}
+        initialize_auth_state(password_session)
+        sign_in(password_session, self.account)
+        self.assertFalse(revalidate_session(db, password_session))
+        self.assertFalse(password_session["user"].is_logged_in)
+
+        for method in ("voice", "face"):
+            with self.subTest(method=method):
+                session = {}
+                initialize_auth_state(session)
+                sign_in(session, self.account, auth_method=method)
+                self.assertTrue(revalidate_session(db, session))
+
+    def test_pre_biometric_session_version_is_invalidated(self):
+        session = {
+            "auth_state_version": AUTH_STATE_VERSION - 1,
+            "auth_verified": True,
+            "user": UserSession(user_id="U100", user_rank="RC", is_logged_in=True),
+        }
+
+        initialize_auth_state(session)
+
+        self.assertFalse(session["user"].is_logged_in)
+        self.assertFalse(session["auth_verified"])
 
     def test_sign_out_clears_cart_chat_and_identity(self):
         session = {}
